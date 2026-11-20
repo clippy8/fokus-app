@@ -29,13 +29,60 @@ class ExerciseCategory(models.Model):
         return self.name
 
 
+class MuscleGroup(models.Model):
+    BEINSTRECKER = "beinstrecker"
+    GANZKOERPER = "ganzkoerper"
+    GESAESS = "gesaess"
+    BEINBEUGER = "beinbeuger"
+    WADEN = "waden"
+    TRIZEPS = "trizeps"
+    BIZEPS = "bizeps"
+    VORDERE_SCHULTER = "vordere_schulter"
+    BRUST = "brust"
+    RUECKENSTRECKER = "rueckenstrecker"
+    LATISSIMUS = "latissimus"
+    TRAPEZIUS = "trapezius"
+    SCHRAEGE_BAUCH = "schraege_bauch"
+    GERADE_BAUCH = "gerade_bauch"
+    SEITLICHE_SCHULTER = "seitliche_schulter"
+    CODE_CHOICES = [
+        (BEINSTRECKER, "Beinstrecker"),
+        (GANZKOERPER, "Ganzkörper"),
+        (GESAESS, "Gesäß"),
+        (BEINBEUGER, "Beinbeuger"),
+        (WADEN, "Waden"),
+        (TRIZEPS, "Trizeps"),
+        (BIZEPS, "Bizeps"),
+        (VORDERE_SCHULTER, "Vordere Schulter"),
+        (BRUST, "Brust"),
+        (RUECKENSTRECKER, "Rückenstrecker"),
+        (LATISSIMUS, "Latissimus"),
+        (TRAPEZIUS, "Trapezius"),
+        (SCHRAEGE_BAUCH, "Schräge Bauchmuskulatur"),
+        (GERADE_BAUCH, "Gerade Bauchmuskulatur"),
+        (SEITLICHE_SCHULTER, "Seitliche Schulter"),
+    ]
+
+    code = models.CharField(max_length=20, choices=CODE_CHOICES, unique=True)
+    name = models.CharField(max_length=50)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
 class Exercise(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="exercises")
     name = models.CharField(max_length=200)
     equipment_number = models.CharField(max_length=50, blank=True, verbose_name="Gerätenummer")
-    equipment_setting = models.CharField(max_length=200, blank=True, verbose_name="Geräteeinstellung")
+    comment = models.TextField(blank=True, verbose_name="Kommentar")
     image = models.ImageField(upload_to="fitness/exercises/", null=True, blank=True, verbose_name="Bild/GIF")
     categories = models.ManyToManyField(ExerciseCategory, related_name="exercises", blank=True)
+    muscle_groups = models.ManyToManyField(
+        MuscleGroup, through="ExerciseMuscleGroup", related_name="exercises", blank=True
+    )
     active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -44,6 +91,25 @@ class Exercise(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class ExerciseMuscleGroup(models.Model):
+    PRIMARY = "primary"
+    SECONDARY = "secondary"
+    ROLE_CHOICES = [
+        (PRIMARY, "Hauptmuskelgruppe"),
+        (SECONDARY, "Nebenmuskelgruppe"),
+    ]
+
+    exercise = models.ForeignKey(Exercise, on_delete=models.CASCADE, related_name="muscle_group_links")
+    muscle_group = models.ForeignKey(MuscleGroup, on_delete=models.CASCADE, related_name="exercise_links")
+    role = models.CharField(max_length=10, choices=ROLE_CHOICES, default=PRIMARY)
+
+    class Meta:
+        unique_together = ("exercise", "muscle_group")
+
+    def __str__(self):
+        return f"{self.exercise.name} / {self.muscle_group.name} ({self.get_role_display()})"
 
 
 class WorkoutSet(models.Model):
@@ -61,6 +127,20 @@ class WorkoutSet(models.Model):
 
     def __str__(self):
         return f"{self.exercise.name} / {self.day.date} / Satz {self.set_number}"
+
+
+class PlannedSet(models.Model):
+    exercise = models.ForeignKey(Exercise, on_delete=models.CASCADE, related_name="planned_sets")
+    set_number = models.PositiveSmallIntegerField()
+    reps = models.PositiveIntegerField()
+    weight_kg = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+
+    class Meta:
+        ordering = ["set_number"]
+        unique_together = ("exercise", "set_number")
+
+    def __str__(self):
+        return f"{self.exercise.name} / Plan-Satz {self.set_number}"
 
 
 class Recipe(models.Model):

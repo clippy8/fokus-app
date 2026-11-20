@@ -188,3 +188,76 @@
     padding: 0.25rem 0.5rem 0.5rem;
     font-size: 0.8rem;
 }
+
+/* Muskelgruppen-Diagramm */
+.muscle-diagram {
+    display: flex;
+    gap: 0.5rem;
+    flex-shrink: 0;
+}
+
+.muscle-figure {
+    position: relative;
+    width: 110px;
+}
+
+.muscle-diagram.muscle-diagram-small .muscle-figure {
+    width: 55px;
+}
+
+.muscle-figure-img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.muscle-diagram .muscle-region {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+    pointer-events: none;
+}
+
+.muscle-diagram .muscle-region.secondary {
+    opacity: 0.4;
+}
+
+.muscle-diagram .muscle-region.primary {
+    opacity: 0.9;
+}
+
+.muscle-groups-editor {
+    display: flex;
+    gap: 2rem;
+    flex-wrap: wrap;
+    align-items: flex-start;
+}
+
+.muscle-groups-editor fieldset {
+    margin-bottom: 1rem;
+}
+
+.muscle-legend {
+    display: flex;
+    gap: 1rem;
+    font-size: 0.85rem;
+    margin-top: 0.5rem;
+    color: var(--pico-muted-color);
+}
+
+.muscle-legend-swatch {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    margin-right: 0.3rem;
+    vertical-align: middle;
+    background: var(--pico-primary);
+}
+
+.muscle-legend-swatch-secondary {
+    opacity: 0.35;
+}

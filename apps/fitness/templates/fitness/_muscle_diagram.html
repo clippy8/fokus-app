@@ -1,0 +1,32 @@
+{% load static %}
+<div class="muscle-diagram{% if diagram_class %} {{ diagram_class }}{% endif %}"
+     data-primary="{{ primary_codes|default:""|join:"," }}" data-secondary="{{ secondary_codes|default:""|join:"," }}">
+    <div class="muscle-figure">
+        <img class="muscle-figure-img" src="{% static 'img/muscle-front.png' %}" alt="Vorderansicht">
+        <img class="muscle-region" data-muscle="ganzkoerper" src="{% static 'img/muscles/front_ganzkoerper.png' %}" alt="">
+        <img class="muscle-region" data-muscle="brust" src="{% static 'img/muscles/front_brust.png' %}" alt="">
+        <img class="muscle-region" data-muscle="gerade_bauch" src="{% static 'img/muscles/front_gerade_bauch.png' %}" alt="">
+        <img class="muscle-region" data-muscle="schraege_bauch" src="{% static 'img/muscles/front_schraege_bauch.png' %}" alt="">
+        <img class="muscle-region" data-muscle="vordere_schulter" src="{% static 'img/muscles/front_vordere_schulter.png' %}" alt="">
+        <img class="muscle-region" data-muscle="bizeps" src="{% static 'img/muscles/front_bizeps.png' %}" alt="">
+        <img class="muscle-region" data-muscle="beinstrecker" src="{% static 'img/muscles/front_beinstrecker.png' %}" alt="">
+    </div>
+    <div class="muscle-figure">
+        <img class="muscle-figure-img" src="{% static 'img/muscle-back.png' %}" alt="Rückansicht">
+        <img class="muscle-region" data-muscle="ganzkoerper" src="{% static 'img/muscles/back_ganzkoerper.png' %}" alt="">
+        <img class="muscle-region" data-muscle="trapezius" src="{% static 'img/muscles/back_trapezius.png' %}" alt="">
+        <img class="muscle-region" data-muscle="latissimus" src="{% static 'img/muscles/back_latissimus.png' %}" alt="">
+        <img class="muscle-region" data-muscle="seitliche_schulter" src="{% static 'img/muscles/back_seitliche_schulter.png' %}" alt="">
+        <img class="muscle-region" data-muscle="trizeps" src="{% static 'img/muscles/back_trizeps.png' %}" alt="">
+        <img class="muscle-region" data-muscle="rueckenstrecker" src="{% static 'img/muscles/back_rueckenstrecker.png' %}" alt="">
+        <img class="muscle-region" data-muscle="gesaess" src="{% static 'img/muscles/back_gesaess.png' %}" alt="">
+        <img class="muscle-region" data-muscle="beinbeuger" src="{% static 'img/muscles/back_beinbeuger.png' %}" alt="">
+        <img class="muscle-region" data-muscle="waden" src="{% static 'img/muscles/back_waden.png' %}" alt="">
+    </div>
+</div>
+{% if show_legend %}
+<div class="muscle-legend">
+    <span><span class="muscle-legend-swatch"></span>Hauptmuskelgruppe</span>
+    <span><span class="muscle-legend-swatch muscle-legend-swatch-secondary"></span>Nebenmuskelgruppe</span>
+</div>
+{% endif %}

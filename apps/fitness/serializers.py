@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Exercise, ExerciseCategory, FoodLogEntry, Recipe, WorkoutSet
+from .models import Exercise, ExerciseCategory, ExerciseMuscleGroup, FoodLogEntry, MuscleGroup, PlannedSet, Recipe, WorkoutSet
 
 
 class ExerciseCategorySerializer(serializers.ModelSerializer):
@@ -10,20 +10,38 @@ class ExerciseCategorySerializer(serializers.ModelSerializer):
         read_only_fields = ["id"]
 
 
+class MuscleGroupSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = MuscleGroup
+        fields = ["id", "code", "name"]
+        read_only_fields = ["id"]
+
+
 class ExerciseSerializer(serializers.ModelSerializer):
+    primary_muscle_groups = serializers.SerializerMethodField()
+    secondary_muscle_groups = serializers.SerializerMethodField()
+
     class Meta:
         model = Exercise
         fields = [
             "id",
             "name",
             "equipment_number",
-            "equipment_setting",
+            "comment",
             "image",
             "categories",
+            "primary_muscle_groups",
+            "secondary_muscle_groups",
             "active",
             "created_at",
         ]
         read_only_fields = ["id", "created_at"]
+
+    def get_primary_muscle_groups(self, obj):
+        return [link.muscle_group.code for link in obj.muscle_group_links.all() if link.role == ExerciseMuscleGroup.PRIMARY]
+
+    def get_secondary_muscle_groups(self, obj):
+        return [link.muscle_group.code for link in obj.muscle_group_links.all() if link.role == ExerciseMuscleGroup.SECONDARY]
 
 
 class WorkoutSetSerializer(serializers.ModelSerializer):
@@ -31,6 +49,13 @@ class WorkoutSetSerializer(serializers.ModelSerializer):
         model = WorkoutSet
         fields = ["id", "exercise", "day", "set_number", "reps", "weight_kg", "created_at"]
         read_only_fields = ["id", "created_at"]
+
+
+class PlannedSetSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PlannedSet
+        fields = ["id", "exercise", "set_number", "reps", "weight_kg"]
+        read_only_fields = ["id"]
 
 
 class RecipeSerializer(serializers.ModelSerializer):

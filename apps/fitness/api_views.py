@@ -1,10 +1,13 @@
 from rest_framework import viewsets
+from rest_framework.exceptions import PermissionDenied
 
-from .models import Exercise, ExerciseCategory, FoodLogEntry, Recipe, WorkoutSet
+from .models import Exercise, ExerciseCategory, FoodLogEntry, MuscleGroup, PlannedSet, Recipe, WorkoutSet
 from .serializers import (
     ExerciseCategorySerializer,
     ExerciseSerializer,
     FoodLogEntrySerializer,
+    MuscleGroupSerializer,
+    PlannedSetSerializer,
     RecipeSerializer,
     WorkoutSetSerializer,
 )
@@ -15,12 +18,17 @@ class ExerciseCategoryViewSet(viewsets.ModelViewSet):
     serializer_class = ExerciseCategorySerializer
 
 
+class MuscleGroupViewSet(viewsets.ModelViewSet):
+    queryset = MuscleGroup.objects.all()
+    serializer_class = MuscleGroupSerializer
+
+
 class ExerciseViewSet(viewsets.ModelViewSet):
     serializer_class = ExerciseSerializer
     filterset_fields = ["active"]
 
     def get_queryset(self):
-        return Exercise.objects.filter(user=self.request.user)
+        return Exercise.objects.filter(user=self.request.user).prefetch_related("muscle_group_links__muscle_group")
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
@@ -35,6 +43,20 @@ class WorkoutSetViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
+
+
+class PlannedSetViewSet(viewsets.ModelViewSet):
+    serializer_class = PlannedSetSerializer
+    filterset_fields = ["exercise"]
+
+    def get_queryset(self):
+        return PlannedSet.objects.filter(exercise__user=self.request.user)
+
+    def perform_create(self, serializer):
+        exercise = serializer.validated_data["exercise"]
+        if exercise.user_id != self.request.user.id:
+            raise PermissionDenied("Nicht deine Übung.")
+        serializer.save()
 
 
 class RecipeViewSet(viewsets.ModelViewSet):

@@ -1,10 +1,16 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Übungen — Fokus App{% endblock %}
 
 {% block content %}
+<script src="{% static 'js/muscle-diagram.js' %}"></script>
 <h1>Übungen</h1>
 <p><a href="{% url 'fitness:exercise-add' %}" role="button">+ Neue Übung</a></p>
+<div class="muscle-legend">
+    <span><span class="muscle-legend-swatch"></span>Hauptmuskelgruppe</span>
+    <span><span class="muscle-legend-swatch muscle-legend-swatch-secondary"></span>Nebenmuskelgruppe</span>
+</div>
 
 <table>
     <thead>
@@ -12,8 +18,10 @@
             <th></th>
             <th>Name</th>
             <th>Gerätenummer</th>
-            <th>Geräteeinstellung</th>
+            <th>Kommentar</th>
+            <th>Sätze</th>
             <th>Kategorien</th>
+            <th>Muskelgruppen</th>
             <th>Status</th>
             <th></th>
         </tr>
@@ -28,8 +36,16 @@
             </td>
             <td>{{ exercise.name }}</td>
             <td>{{ exercise.equipment_number|default:"—" }}</td>
-            <td>{{ exercise.equipment_setting|default:"—" }}</td>
+            <td>{{ exercise.comment|default:"—"|truncatechars:40 }}</td>
+            <td>{{ exercise.planned_count }}</td>
             <td>{% for category in exercise.categories.all %}{{ category.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+            <td>
+                {% if exercise.primary_muscle_codes or exercise.secondary_muscle_codes %}
+                {% include "fitness/_muscle_diagram.html" with primary_codes=exercise.primary_muscle_codes secondary_codes=exercise.secondary_muscle_codes diagram_class="muscle-diagram-small" %}
+                {% else %}
+                —
+                {% endif %}
+            </td>
             <td>{% if exercise.active %}aktiv{% else %}deaktiviert{% endif %}</td>
             <td>
                 <a href="{% url 'fitness:exercise-history' pk=exercise.pk %}">Verlauf</a>
@@ -43,7 +59,7 @@
             </td>
         </tr>
         {% empty %}
-        <tr><td colspan="7">Noch keine Übungen angelegt.</td></tr>
+        <tr><td colspan="9">Noch keine Übungen angelegt.</td></tr>
         {% endfor %}
     </tbody>
 </table>

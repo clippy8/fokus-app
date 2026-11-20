@@ -9,6 +9,8 @@ from apps.fitness.api_views import (
     ExerciseCategoryViewSet,
     ExerciseViewSet,
     FoodLogEntryViewSet,
+    MuscleGroupViewSet,
+    PlannedSetViewSet,
     RecipeViewSet,
     WorkoutSetViewSet,
 )
@@ -36,8 +38,10 @@ router.register("project-week-focus", ProjectWeekFocusViewSet, basename="project
 router.register("todos", TodoViewSet, basename="todo")
 router.register("weekly-reviews", WeeklyReviewViewSet, basename="weekly-review")
 router.register("exercise-categories", ExerciseCategoryViewSet, basename="exercise-category")
+router.register("muscle-groups", MuscleGroupViewSet, basename="muscle-group")
 router.register("exercises", ExerciseViewSet, basename="exercise")
 router.register("workout-sets", WorkoutSetViewSet, basename="workout-set")
+router.register("planned-sets", PlannedSetViewSet, basename="planned-set")
 router.register("recipes", RecipeViewSet, basename="recipe")
 router.register("food-log-entries", FoodLogEntryViewSet, basename="food-log-entry")
 router.register("finance-entries", FinanceEntryViewSet, basename="finance-entry")

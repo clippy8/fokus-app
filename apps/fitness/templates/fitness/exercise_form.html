@@ -1,8 +1,10 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Übung — Fokus App{% endblock %}
 
 {% block content %}
+<script src="{% static 'js/muscle-diagram.js' %}"></script>
 <p><small>{% if exercise %}Übung bearbeiten{% else %}Neue Übung{% endif %}</small></p>
 {% if form.non_field_errors %}
     <p style="color: var(--pico-del-color);">{{ form.non_field_errors|join:", " }}</p>
@@ -17,7 +19,7 @@
     {% endif %}
 
     {% for field in form %}
-        {% if field.name != "name" %}
+        {% if field.name != "name" and field.name != "primary_muscle_groups" and field.name != "secondary_muscle_groups" %}
         <p>
             {{ field.label_tag }}
             {{ field }}
@@ -26,7 +28,96 @@
         {% endif %}
     {% endfor %}
 
+    <h4>Muskelgruppen</h4>
+    <div class="muscle-groups-editor">
+        <div>
+            <fieldset>
+                <legend>{{ form.primary_muscle_groups.label }}</legend>
+                {{ form.primary_muscle_groups }}
+                {{ form.primary_muscle_groups.errors }}
+            </fieldset>
+            <fieldset>
+                <legend>{{ form.secondary_muscle_groups.label }}</legend>
+                {{ form.secondary_muscle_groups }}
+                {{ form.secondary_muscle_groups.errors }}
+            </fieldset>
+        </div>
+        {% include "fitness/_muscle_diagram.html" with show_legend=True %}
+    </div>
+
+    <h4>Geplante Sätze</h4>
+    <div class="exercise-sets-block" data-prefix="plannedsets">
+        {{ planned_set_formset.management_form }}
+        {% if planned_set_formset.non_form_errors %}
+            <p style="color: var(--pico-del-color);">{{ planned_set_formset.non_form_errors|join:", " }}</p>
+        {% endif %}
+        <div class="set-rows">
+            {% for pform in planned_set_formset %}
+                {% include "fitness/_planned_set_row.html" with form=pform %}
+            {% endfor %}
+        </div>
+        <template class="empty-form-template">
+            {% include "fitness/_planned_set_row.html" with form=planned_set_formset.empty_form %}
+        </template>
+        <button type="button" class="add-set-btn secondary">+ weiterer Satz</button>
+    </div>
+
     <button type="submit">Speichern</button>
     <a href="{% url 'fitness:exercise-list' %}" role="button" class="secondary">Abbrechen</a>
 </form>
+
+<script>
+document.addEventListener('click', function (e) {
+    if (e.target.classList.contains('add-set-btn')) {
+        var block = e.target.closest('.exercise-sets-block');
+        var prefix = block.dataset.prefix;
+        var totalInput = block.querySelector('input[name="' + prefix + '-TOTAL_FORMS"]');
+        var index = parseInt(totalInput.value, 10);
+        var templateEl = block.querySelector('.empty-form-template');
+        var html = templateEl.innerHTML.split('__prefix__').join(index);
+        var wrapper = document.createElement('div');
+        wrapper.innerHTML = html;
+        block.querySelector('.set-rows').appendChild(wrapper.firstElementChild);
+        totalInput.value = index + 1;
+    } else if (e.target.classList.contains('remove-set-btn')) {
+        var row = e.target.closest('.set-row');
+        var deleteCheckbox = row.querySelector('input[type="checkbox"]');
+        if (deleteCheckbox) {
+            deleteCheckbox.checked = true;
+            row.style.display = 'none';
+        } else {
+            row.remove();
+        }
+    }
+});
+
+document.addEventListener('DOMContentLoaded', function () {
+    var diagram = document.querySelector('.muscle-groups-editor .muscle-diagram');
+    if (!diagram) return;
+
+    function syncPreview() {
+        var primary = Array.prototype.slice
+            .call(document.querySelectorAll('input[name="primary_muscle_groups"]:checked'))
+            .map(function (cb) { return cb.value; });
+        var secondary = Array.prototype.slice
+            .call(document.querySelectorAll('input[name="secondary_muscle_groups"]:checked'))
+            .map(function (cb) { return cb.value; });
+        diagram.dataset.primary = primary.join(',');
+        diagram.dataset.secondary = secondary.join(',');
+        if (diagram.__applyMuscleDiagram) diagram.__applyMuscleDiagram();
+    }
+
+    document.addEventListener('change', function (e) {
+        if (e.target.name !== 'primary_muscle_groups' && e.target.name !== 'secondary_muscle_groups') return;
+        if (e.target.checked) {
+            var otherName = e.target.name === 'primary_muscle_groups' ? 'secondary_muscle_groups' : 'primary_muscle_groups';
+            var other = document.querySelector('input[name="' + otherName + '"][value="' + e.target.value + '"]');
+            if (other) other.checked = false;
+        }
+        syncPreview();
+    });
+
+    syncPreview();
+});
+</script>
 {% endblock %}

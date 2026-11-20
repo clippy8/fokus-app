@@ -4,7 +4,8 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Sum
+from django.db.models import Count, Sum
+from django.forms import modelformset_factory
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -12,8 +13,15 @@ from django.views.decorators.http import require_POST
 
 from apps.dailydash.services import get_or_create_day
 
-from .forms import ExerciseForm, FoodLogEntryForm, RecipeForm, WorkoutSetFormSet
-from .models import Exercise, ExerciseCategory, FoodLogEntry, Recipe, WorkoutSet
+from .forms import (
+    ExerciseForm,
+    FoodLogEntryForm,
+    PlannedSetFormSet,
+    RecipeForm,
+    WorkoutSetEntryForm,
+    WorkoutSetFormSet,
+)
+from .models import Exercise, ExerciseCategory, ExerciseMuscleGroup, FoodLogEntry, PlannedSet, Recipe, WorkoutSet
 
 
 @login_required
@@ -24,20 +32,60 @@ def fitness_index(request):
 
 @login_required
 def exercise_list(request):
-    exercises = Exercise.objects.filter(user=request.user).prefetch_related("categories")
+    exercises = (
+        Exercise.objects.filter(user=request.user)
+        .prefetch_related("categories", "muscle_group_links__muscle_group")
+        .annotate(planned_count=Count("planned_sets", distinct=True))
+    )
+    for exercise in exercises:
+        links = list(exercise.muscle_group_links.all())
+        exercise.primary_muscle_codes = [
+            link.muscle_group.code for link in links if link.role == ExerciseMuscleGroup.PRIMARY
+        ]
+        exercise.secondary_muscle_codes = [
+            link.muscle_group.code for link in links if link.role == ExerciseMuscleGroup.SECONDARY
+        ]
     return render(request, "fitness/exercise_list.html", {"exercises": exercises})
+
+
+def _save_planned_set_formset(formset, exercise):
+    formset.instance = exercise
+    for f in formset.deleted_forms:
+        if f.instance.pk:
+            f.instance.delete()
+    surviving_forms = [
+        f
+        for f in formset.forms
+        if f not in formset.deleted_forms and f.cleaned_data and f.cleaned_data.get("reps") is not None
+    ]
+    # Renumber via a temporary offset first to avoid colliding with the unique_together
+    # constraint on (exercise, set_number) while reordering existing rows.
+    for offset_index, f in enumerate(surviving_forms, start=1):
+        instance = f.instance
+        instance.exercise = exercise
+        instance.set_number = 1000 + offset_index
+        instance.save()
+    for final_index, f in enumerate(surviving_forms, start=1):
+        instance = f.instance
+        instance.set_number = final_index
+        instance.save()
 
 
 @login_required
 def exercise_add(request):
+    exercise = Exercise(user=request.user)
     if request.method == "POST":
-        form = ExerciseForm(request.POST, request.FILES, instance=Exercise(user=request.user))
-        if form.is_valid():
-            form.save()
+        form = ExerciseForm(request.POST, request.FILES, instance=exercise)
+        formset = PlannedSetFormSet(request.POST, instance=exercise, prefix="plannedsets")
+        if form.is_valid() and formset.is_valid():
+            exercise = form.save()
+            form.save_muscle_groups(exercise)
+            _save_planned_set_formset(formset, exercise)
             return redirect("fitness:exercise-list")
     else:
         form = ExerciseForm()
-    return render(request, "fitness/exercise_form.html", {"form": form})
+        formset = PlannedSetFormSet(instance=exercise, prefix="plannedsets")
+    return render(request, "fitness/exercise_form.html", {"form": form, "planned_set_formset": formset})
 
 
 @login_required
@@ -45,12 +93,20 @@ def exercise_edit(request, pk):
     exercise = get_object_or_404(Exercise, pk=pk, user=request.user)
     if request.method == "POST":
         form = ExerciseForm(request.POST, request.FILES, instance=exercise)
-        if form.is_valid():
+        formset = PlannedSetFormSet(request.POST, instance=exercise, prefix="plannedsets")
+        if form.is_valid() and formset.is_valid():
             form.save()
+            form.save_muscle_groups(exercise)
+            _save_planned_set_formset(formset, exercise)
             return redirect("fitness:exercise-list")
     else:
         form = ExerciseForm(instance=exercise)
-    return render(request, "fitness/exercise_form.html", {"form": form, "exercise": exercise})
+        formset = PlannedSetFormSet(instance=exercise, prefix="plannedsets")
+    return render(
+        request,
+        "fitness/exercise_form.html",
+        {"form": form, "exercise": exercise, "planned_set_formset": formset},
+    )
 
 
 @require_POST
@@ -90,9 +146,23 @@ def workout_day(request, date):
     formsets = {}
     for exercise in selected_exercises:
         qs = WorkoutSet.objects.filter(user=request.user, exercise=exercise, day=day).order_by("set_number")
-        formsets[exercise.id] = WorkoutSetFormSet(
-            request.POST if request.method == "POST" else None, prefix=f"ex{exercise.id}", queryset=qs
-        )
+        if request.method == "POST":
+            formsets[exercise.id] = WorkoutSetFormSet(request.POST, prefix=f"ex{exercise.id}", queryset=qs)
+            continue
+        if qs.exists():
+            formsets[exercise.id] = WorkoutSetFormSet(prefix=f"ex{exercise.id}", queryset=qs)
+            continue
+        planned = list(exercise.planned_sets.all())
+        if planned:
+            prefill_formset_class = modelformset_factory(
+                WorkoutSet, form=WorkoutSetEntryForm, extra=len(planned), can_delete=True
+            )
+            initial = [{"reps": p.reps, "weight_kg": p.weight_kg} for p in planned]
+            formsets[exercise.id] = prefill_formset_class(
+                prefix=f"ex{exercise.id}", queryset=qs, initial=initial
+            )
+        else:
+            formsets[exercise.id] = WorkoutSetFormSet(prefix=f"ex{exercise.id}", queryset=qs)
 
     if request.method == "POST" and selected_exercises and all(formsets[e.id].is_valid() for e in selected_exercises):
         for exercise in selected_exercises:

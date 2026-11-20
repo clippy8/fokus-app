@@ -1,6 +1,15 @@
 from django.contrib import admin
 
-from .models import Exercise, ExerciseCategory, FoodLogEntry, Recipe, WorkoutSet
+from .models import (
+    Exercise,
+    ExerciseCategory,
+    ExerciseMuscleGroup,
+    FoodLogEntry,
+    MuscleGroup,
+    PlannedSet,
+    Recipe,
+    WorkoutSet,
+)
 
 
 @admin.register(ExerciseCategory)
@@ -8,10 +17,26 @@ class ExerciseCategoryAdmin(admin.ModelAdmin):
     list_display = ("code", "name")
 
 
+@admin.register(MuscleGroup)
+class MuscleGroupAdmin(admin.ModelAdmin):
+    list_display = ("code", "name")
+
+
+class PlannedSetInline(admin.TabularInline):
+    model = PlannedSet
+    extra = 0
+
+
+class ExerciseMuscleGroupInline(admin.TabularInline):
+    model = ExerciseMuscleGroup
+    extra = 1
+
+
 @admin.register(Exercise)
 class ExerciseAdmin(admin.ModelAdmin):
     list_display = ("user", "name", "equipment_number", "active")
     list_filter = ("user", "active", "categories")
+    inlines = [PlannedSetInline, ExerciseMuscleGroupInline]
 
 
 @admin.register(WorkoutSet)
