@@ -24,3 +24,29 @@ class OnboardingProfileForm(forms.ModelForm):
             "gewicht_kg": "Gewicht (kg)",
             "kalorienziel_kcal": "Tägliches Kalorienziel (kcal)",
         }
+
+
+class UserDetailsForm(forms.ModelForm):
+    class Meta:
+        model = User
+        fields = ["first_name", "last_name", "email"]
+        labels = {
+            "first_name": "Vorname",
+            "last_name": "Nachname",
+            "email": "E-Mail",
+        }
+
+
+class ProfileForm(forms.ModelForm):
+    class Meta:
+        model = Profile
+        fields = ["geburtstag", "groesse_cm", "gewicht_kg", "kalorienziel_kcal"]
+        widgets = {
+            "geburtstag": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        }
+        labels = {
+            "geburtstag": "Geburtstag",
+            "groesse_cm": "Größe (cm)",
+            "gewicht_kg": "Gewicht (kg)",
+            "kalorienziel_kcal": "Tägliches Kalorienziel (kcal)",
+        }

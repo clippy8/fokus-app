@@ -6,6 +6,7 @@ app_name = "accounts"
 
 urlpatterns = [
     path("register/", views.register, name="register"),
+    path("profil/", views.profile_edit, name="profile"),
     path("onboarding/profil/", views.onboarding_profile, name="onboarding-profile"),
     path("onboarding/ziele/", views.onboarding_goals, name="onboarding-goals"),
     path("onboarding/meilensteine/", views.onboarding_meilensteine, name="onboarding-meilensteine"),

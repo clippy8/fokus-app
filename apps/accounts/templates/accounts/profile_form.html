@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Profil — Fokus App{% endblock %}
+
+{% block content %}
+<div class="form-page">
+    <a href="{% url 'dailydash:today' %}" class="form-back"><i class="bi bi-arrow-left"></i> Zurück zum Start</a>
+
+    <div class="form-card">
+        <div class="form-title-row">
+            <span class="form-title-icon" style="--accent: #0b1220;">
+                <i class="bi bi-person"></i>
+            </span>
+            <div style="flex-grow: 1;">
+                <h1 class="form-title-input" style="font-size: 1.35rem; border-bottom: none; padding: 0;">{{ user.get_full_name|default:user.username }}</h1>
+                <div class="goal-card-sub" style="margin-top: 0.2rem;">Angemeldet als <strong>{{ user.username }}</strong></div>
+            </div>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+            {% if user_form.non_field_errors or profile_form.non_field_errors %}
+                <div class="form-field-error" style="margin-bottom: 1rem;">
+                    {{ user_form.non_field_errors|join:", " }} {{ profile_form.non_field_errors|join:", " }}
+                </div>
+            {% endif %}
+
+            <div class="form-grid">
+                <div class="form-field">
+                    <label for="{{ user_form.first_name.id_for_label }}">Vorname</label>
+                    {{ user_form.first_name }}
+                    {% if user_form.first_name.errors %}<div class="form-field-error">{{ user_form.first_name.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="{{ user_form.last_name.id_for_label }}">Nachname</label>
+                    {{ user_form.last_name }}
+                    {% if user_form.last_name.errors %}<div class="form-field-error">{{ user_form.last_name.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="{{ user_form.email.id_for_label }}">E-Mail</label>
+                    {{ user_form.email }}
+                    {% if user_form.email.errors %}<div class="form-field-error">{{ user_form.email.errors|join:", " }}</div>{% endif %}
+                </div>
+            </div>
+
+            <div class="form-section form-grid">
+                <div class="form-field">
+                    <label for="{{ profile_form.geburtstag.id_for_label }}">Geburtstag</label>
+                    {{ profile_form.geburtstag }}
+                </div>
+                <div class="form-field">
+                    <label for="{{ profile_form.groesse_cm.id_for_label }}">Größe (cm)</label>
+                    {{ profile_form.groesse_cm }}
+                </div>
+                <div class="form-field">
+                    <label for="{{ profile_form.gewicht_kg.id_for_label }}">Gewicht (kg)</label>
+                    {{ profile_form.gewicht_kg }}
+                </div>
+                <div class="form-field">
+                    <label for="{{ profile_form.kalorienziel_kcal.id_for_label }}">Tägliches Kalorienziel (kcal)</label>
+                    {{ profile_form.kalorienziel_kcal }}
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit">Speichern</button>
+                <a href="{% url 'dailydash:today' %}" role="button" class="secondary">Abbrechen</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -8,7 +8,7 @@ from apps.dailydash.models import RoutineItem
 from apps.goals.forms import OnboardingGoalForm, OnboardingMeilensteinForm, OnboardingProjektIdeaForm
 from apps.goals.models import Jahresziel, Meilenstein, Projekt
 
-from .forms import OnboardingProfileForm, RegisterForm
+from .forms import OnboardingProfileForm, ProfileForm, RegisterForm, UserDetailsForm
 
 # Onboarding is a short, ordered chain of setup steps shown once right after
 # registration. Each step's view redirects to the next step's name here; the
@@ -70,6 +70,21 @@ def register(request):
     else:
         form = RegisterForm()
     return render(request, "accounts/register.html", {"form": form})
+
+
+@login_required
+def profile_edit(request):
+    if request.method == "POST":
+        user_form = UserDetailsForm(request.POST, instance=request.user)
+        profile_form = ProfileForm(request.POST, instance=request.user.profile)
+        if user_form.is_valid() and profile_form.is_valid():
+            user_form.save()
+            profile_form.save()
+            return redirect("accounts:profile")
+    else:
+        user_form = UserDetailsForm(instance=request.user)
+        profile_form = ProfileForm(instance=request.user.profile)
+    return render(request, "accounts/profile_form.html", {"user_form": user_form, "profile_form": profile_form})
 
 
 @login_required

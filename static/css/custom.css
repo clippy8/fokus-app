@@ -23,7 +23,10 @@
    painting, so it can grow wider on hover and float over the main content
    without pushing it (no reflow) while staying collapsed in the layout. */
 .sidebar {
-    position: relative;
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100vh;
     width: 240px;
     flex-shrink: 0;
     transition: width 0.15s ease;
@@ -218,22 +221,164 @@
     transform: translateY(-50%) translateX(0);
 }
 
-/* Logout reads as its own action, not another destination in the list */
-.sidebar-logout {
-    border-color: var(--sb-border) !important;
-    background: #fff;
-    color: var(--bs-secondary-color);
-}
-
-.sidebar-logout:hover {
-    background: var(--sb-danger-bg) !important;
-    border-color: var(--sb-danger-border) !important;
-    color: var(--sb-danger) !important;
-}
-
 .main-wrapper {
     flex: 1;
     min-width: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+/* Topbar: account menu, top-right */
+.topbar {
+    height: 3.25rem;
+    flex-shrink: 0;
+    border-bottom: 1px solid var(--sb-border);
+    background: #fff;
+}
+
+.account-menu {
+    position: relative;
+}
+
+.account-menu-trigger-sidebar {
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+.sidebar.collapsed:not(:hover) .account-menu-chevron {
+    display: none;
+}
+
+.account-menu-trigger {
+    background: none;
+    border: 0;
+    padding: 0.3rem 0.5rem;
+    border-radius: 10px;
+    font-family: "Inter", sans-serif;
+    cursor: pointer;
+    transition: background 0.1s ease;
+}
+
+.account-menu-trigger:hover,
+.account-menu-trigger[aria-expanded="true"] {
+    background: var(--sb-hover);
+}
+
+.account-avatar {
+    width: 1.8rem;
+    height: 1.8rem;
+    border-radius: 50%;
+    background: var(--ink-950);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.account-avatar-lg {
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: 1.05rem;
+}
+
+.account-name {
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--ink-950);
+    max-width: 14ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.account-menu-caret {
+    font-size: 0.7rem;
+    color: var(--pico-muted-color);
+}
+
+.dropdown-menu {
+    display: none;
+    position: absolute;
+    z-index: 1000;
+    margin: 0;
+    background: #fff;
+}
+
+.dropdown-menu.show {
+    display: block;
+}
+
+.account-menu-panel {
+    min-width: 240px;
+    padding: 0.6rem;
+    border: 1px solid var(--sb-border);
+    border-radius: 14px;
+    box-shadow: 0 16px 40px -12px rgba(11, 18, 32, 0.25);
+    font-family: "Inter", sans-serif;
+}
+
+.account-menu-header {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.3rem 0.4rem 0.6rem;
+}
+
+.account-menu-name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--ink-950);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.account-menu-email {
+    font-size: 0.78rem;
+    color: var(--pico-muted-color);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.account-menu-panel .dropdown-divider {
+    margin: 0.4rem 0;
+    border-top: 1px solid var(--sb-border);
+}
+
+.account-menu-panel form {
+    margin: 0;
+}
+
+.account-menu-panel .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    background: none;
+    border: 0;
+    padding: 0.5rem 0.6rem;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    color: var(--ink-950);
+    text-decoration: none;
+    text-align: left;
+    cursor: pointer;
+}
+
+.account-menu-panel .dropdown-item:hover {
+    background: var(--sb-hover);
+    color: var(--ink-950);
+}
+
+.account-menu-panel .dropdown-item.account-menu-logout:hover {
+    background: var(--sb-danger-bg);
+    color: var(--sb-danger);
 }
 
 @media (max-width: 768px) {
