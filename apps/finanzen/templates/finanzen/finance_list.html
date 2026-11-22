@@ -3,7 +3,12 @@
 {% block title %}Finanzen — Fokus App{% endblock %}
 
 {% block content %}
-<h1>Finanzen</h1>
+<div class="page-header">
+    <h1>Finanzen</h1>
+    <div class="page-header-actions">
+        <a href="{% url 'finanzen:add' %}" role="button">+ Eintrag hinzufügen</a>
+    </div>
+</div>
 
 <div class="grid">
     <article>
@@ -20,38 +25,53 @@
     </article>
 </div>
 
-<p><a href="{% url 'finanzen:add' %}" role="button">+ Eintrag hinzufügen</a></p>
-
-<table>
-    <thead>
-        <tr>
-            <th>Zeit</th>
-            <th>Name</th>
-            <th>Tag</th>
-            <th>Kategorie</th>
-            <th>Betrag</th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for entry in entries %}
-        <tr>
-            <td>{{ entry.timestamp }}</td>
-            <td>{{ entry.name }}</td>
-            <td>{{ entry.tag|default:"—" }}</td>
-            <td>{{ entry.get_category_display }}</td>
-            <td>{{ entry.amount }} €</td>
-            <td>
-                <a href="{% url 'finanzen:edit' pk=entry.pk %}">Bearbeiten</a>
-                <form method="post" action="{% url 'finanzen:delete' pk=entry.pk %}" style="display:inline;">
-                    {% csrf_token %}
-                    <button type="submit" class="secondary">Löschen</button>
-                </form>
-            </td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="6">Noch keine Einträge.</td></tr>
-        {% endfor %}
-    </tbody>
-</table>
+<div class="list-card">
+    {% for group in category_groups %}
+    <div class="list-group" style="--accent: {{ group.color }};">
+        <button type="button" class="list-group-header">
+            <span class="list-group-dot"></span>
+            <span class="list-group-title">{{ group.label }}</span>
+            <span class="list-group-count">{{ group.count }}</span>
+            <i class="bi bi-chevron-down list-group-chevron"></i>
+        </button>
+        <div class="list-group-body">
+            <table class="list-table">
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th>Name</th>
+                        <th>Zeit</th>
+                        <th>Betrag</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in group.entries %}
+                    <tr>
+                        <td><span class="list-row-icon"><i class="bi {{ group.icon }}"></i></span></td>
+                        <td>
+                            <span class="list-row-title">{{ entry.name }}</span>
+                            {% if entry.tag %}<div class="list-row-sub">{{ entry.tag }}</div>{% endif %}
+                        </td>
+                        <td>{{ entry.timestamp|date:"d.m.Y H:i" }}</td>
+                        <td style="color: {% if group.value == 'einnahmen' %}#178a4c{% else %}#c2293f{% endif %}; font-weight: 600;">
+                            {% if group.value == 'einnahmen' %}+{% else %}−{% endif %}{{ entry.amount }} €
+                        </td>
+                        <td class="list-row-actions">
+                            <a href="{% url 'finanzen:edit' pk=entry.pk %}">Bearbeiten</a>
+                            <form method="post" action="{% url 'finanzen:delete' pk=entry.pk %}">
+                                {% csrf_token %}
+                                <button type="submit">Löschen</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% empty %}
+    <p class="list-empty">Noch keine Einträge.</p>
+    {% endfor %}
+</div>
 {% endblock %}

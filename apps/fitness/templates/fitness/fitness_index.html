@@ -18,5 +18,11 @@
         <a href="{% url 'fitness:food-day' date=today %}" role="button">Essen heute</a>
         <a href="{% url 'fitness:recipe-list' %}" role="button" class="secondary">Rezepte verwalten</a>
     </article>
+    <article>
+        <h3>Körperwerte</h3>
+        <p>Gewicht, Körperfett, Muskelmasse und weitere Körperanalyse-Werte im Verlauf tracken.</p>
+        <a href="{% url 'fitness:body-measurement-add' %}" role="button">Neue Messung</a>
+        <a href="{% url 'fitness:body-measurement-list' %}" role="button" class="secondary">Verlauf ansehen</a>
+    </article>
 </div>
 {% endblock %}

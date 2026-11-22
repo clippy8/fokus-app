@@ -1,3 +1,5 @@
+from itertools import groupby
+
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
@@ -7,6 +9,12 @@ from django.views.decorators.http import require_POST
 from .forms import FinanceEntryForm
 from .models import FinanceEntry
 
+CATEGORY_META = {
+    FinanceEntry.EINNAHMEN: {"icon": "bi-graph-up-arrow", "color": "#178a4c"},
+    FinanceEntry.AUSGABEN: {"icon": "bi-cart", "color": "#c2293f"},
+    FinanceEntry.FIXKOSTEN: {"icon": "bi-receipt", "color": "#6b7280"},
+}
+
 
 @login_required
 def finance_list(request):
@@ -15,8 +23,26 @@ def finance_list(request):
     total_ausgaben = entries.filter(
         Q(category=FinanceEntry.AUSGABEN) | Q(category=FinanceEntry.FIXKOSTEN)
     ).aggregate(total=Sum("amount"))["total"] or 0
+
+    category_order = [value for value, _ in FinanceEntry.CATEGORY_CHOICES]
+    entries_sorted = sorted(entries, key=lambda e: category_order.index(e.category))
+    category_groups = []
+    for category_value, items in groupby(entries_sorted, key=lambda e: e.category):
+        meta = CATEGORY_META[category_value]
+        items = list(items)
+        category_groups.append(
+            {
+                "value": category_value,
+                "label": dict(FinanceEntry.CATEGORY_CHOICES)[category_value],
+                "icon": meta["icon"],
+                "color": meta["color"],
+                "entries": items,
+                "count": len(items),
+            }
+        )
+
     context = {
-        "entries": entries,
+        "category_groups": category_groups,
         "total_einnahmen": total_einnahmen,
         "total_ausgaben": total_ausgaben,
         "saldo": total_einnahmen - total_ausgaben,

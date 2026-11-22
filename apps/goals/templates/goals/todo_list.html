@@ -3,21 +3,52 @@
 {% block title %}Todos — Fokus App{% endblock %}
 
 {% block content %}
-<h1>Todos</h1>
-<p><a href="{% url 'goals:todo-add' %}" role="button">+ Neues Todo</a></p>
-<p>
-    <a href="{% url 'goals:todo-list' %}">Alle</a> |
-    <a href="{% url 'goals:todo-list' %}?status=open">Offen</a> |
-    <a href="{% url 'goals:todo-list' %}?status=done">Erledigt</a>
-</p>
-<table>
-    <thead><tr><th>Titel</th><th>Fällig</th><th>Projekt</th><th>Status</th><th></th></tr></thead>
-    <tbody>
-        {% for todo in todos %}
-            {% include "goals/_todo_row.html" %}
-        {% empty %}
-            <tr><td colspan="5">Keine Todos.</td></tr>
-        {% endfor %}
-    </tbody>
-</table>
+<div class="page-header">
+    <h1>Todos</h1>
+    <div class="page-header-actions">
+        <a href="{% url 'goals:todo-add' %}" role="button">+ Neues Todo</a>
+    </div>
+</div>
+<div class="list-card">
+    <div class="list-group" style="--accent: #2156c9;">
+        <button type="button" class="list-group-header">
+            <span class="list-group-dot"></span>
+            <span class="list-group-title">Offen</span>
+            <span class="list-group-count">{{ open_todos|length }}</span>
+            <i class="bi bi-chevron-down list-group-chevron"></i>
+        </button>
+        <div class="list-group-body">
+            <table class="list-table">
+                <thead><tr><th></th><th>Titel</th><th>Fällig</th><th>Projekt</th><th></th></tr></thead>
+                <tbody>
+                    {% for todo in open_todos %}
+                        {% include "goals/_todo_row.html" %}
+                    {% empty %}
+                        <tr><td colspan="5" class="list-row-sub">Keine offenen Todos.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="list-group collapsed" style="--accent: #178a4c;">
+        <button type="button" class="list-group-header">
+            <span class="list-group-dot"></span>
+            <span class="list-group-title">Erledigt</span>
+            <span class="list-group-count">{{ done_todos|length }}</span>
+            <i class="bi bi-chevron-down list-group-chevron"></i>
+        </button>
+        <div class="list-group-body">
+            <table class="list-table">
+                <thead><tr><th></th><th>Titel</th><th>Fällig</th><th>Projekt</th><th></th></tr></thead>
+                <tbody>
+                    {% for todo in done_todos %}
+                        {% include "goals/_todo_row.html" %}
+                    {% empty %}
+                        <tr><td colspan="5" class="list-row-sub">Noch keine erledigten Todos.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
 {% endblock %}

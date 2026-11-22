@@ -1,0 +1,12 @@
+<span id="confirm-{{ kind }}-{{ obj.id }}">
+    <label>
+        <input
+            type="checkbox"
+            {% if confirmed %}checked{% endif %}
+            hx-post="{% url 'reviews:toggle-confirmation' iso_year=review.iso_year iso_week=review.iso_week kind=kind object_pk=obj.id %}"
+            hx-target="#confirm-{{ kind }}-{{ obj.id }}"
+            hx-swap="outerHTML"
+        >
+        passt noch so
+    </label>
+</span>

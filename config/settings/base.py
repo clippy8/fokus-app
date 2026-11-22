@@ -91,6 +91,10 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dailydash:today"
 LOGOUT_REDIRECT_URL = "login"
 
+WEATHER_LOCATION_NAME = "Jena"
+WEATHER_LATITUDE = 50.9271
+WEATHER_LONGITUDE = 11.5892
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework.authentication.SessionAuthentication",

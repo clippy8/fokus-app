@@ -3,31 +3,79 @@
 {% block title %}Routine-Items — Fokus App{% endblock %}
 
 {% block content %}
-<h1>Routine-Items</h1>
-<p><a href="{% url 'dailydash:routine-item-add' %}" role="button">+ Neues Routine-Item</a></p>
-<table>
-    <thead>
-        <tr><th>Name</th><th>Zeit</th><th>Aktiv</th><th></th></tr>
-    </thead>
-    <tbody>
-        {% for item in items %}
-        <tr>
-            <td>{{ item.name }}</td>
-            <td>{{ item.get_timing_display }}</td>
-            <td>{{ item.active|yesno:"ja,nein" }}</td>
-            <td>
-                <a href="{% url 'dailydash:routine-item-edit' pk=item.pk %}">Bearbeiten</a>
-                {% if item.active %}
-                <form method="post" action="{% url 'dailydash:routine-item-deactivate' pk=item.pk %}" style="display:inline;">
-                    {% csrf_token %}
-                    <button type="submit" class="secondary">Deaktivieren</button>
-                </form>
-                {% endif %}
-            </td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="4">Noch keine Routine-Items angelegt.</td></tr>
-        {% endfor %}
-    </tbody>
-</table>
+<div class="page-header">
+    <h1>Routine-Items</h1>
+    <div class="page-header-actions">
+        <a href="{% url 'dailydash:routine-item-add' %}" role="button">+ Neues Routine-Item</a>
+    </div>
+</div>
+
+<div class="list-card">
+    <div class="list-group" style="--accent: #f2994a;">
+        <button type="button" class="list-group-header">
+            <span class="list-group-dot"></span>
+            <span class="list-group-title">Morgenroutine</span>
+            <span class="list-group-count">{{ morning_items|length }}</span>
+            <i class="bi bi-chevron-down list-group-chevron"></i>
+        </button>
+        <div class="list-group-body">
+            <table class="list-table">
+                <thead><tr><th></th><th>Name</th><th>Aktiv</th><th></th></tr></thead>
+                <tbody>
+                    {% for item in morning_items %}
+                    <tr>
+                        <td><span class="list-row-icon"><i class="bi bi-sunrise"></i></span></td>
+                        <td><span class="list-row-title">{{ item.name }}</span></td>
+                        <td><span class="pill {% if item.active %}pill-success{% else %}pill-neutral{% endif %}">{{ item.active|yesno:"aktiv,inaktiv" }}</span></td>
+                        <td class="list-row-actions">
+                            <a href="{% url 'dailydash:routine-item-edit' pk=item.pk %}">Bearbeiten</a>
+                            {% if item.active %}
+                            <form method="post" action="{% url 'dailydash:routine-item-deactivate' pk=item.pk %}">
+                                {% csrf_token %}
+                                <button type="submit">Deaktivieren</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="list-row-sub">Keine Morgenroutine-Items angelegt.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="list-group" style="--accent: #5ec8e0;">
+        <button type="button" class="list-group-header">
+            <span class="list-group-dot"></span>
+            <span class="list-group-title">Abendroutine</span>
+            <span class="list-group-count">{{ evening_items|length }}</span>
+            <i class="bi bi-chevron-down list-group-chevron"></i>
+        </button>
+        <div class="list-group-body">
+            <table class="list-table">
+                <thead><tr><th></th><th>Name</th><th>Aktiv</th><th></th></tr></thead>
+                <tbody>
+                    {% for item in evening_items %}
+                    <tr>
+                        <td><span class="list-row-icon"><i class="bi bi-moon-stars"></i></span></td>
+                        <td><span class="list-row-title">{{ item.name }}</span></td>
+                        <td><span class="pill {% if item.active %}pill-success{% else %}pill-neutral{% endif %}">{{ item.active|yesno:"aktiv,inaktiv" }}</span></td>
+                        <td class="list-row-actions">
+                            <a href="{% url 'dailydash:routine-item-edit' pk=item.pk %}">Bearbeiten</a>
+                            {% if item.active %}
+                            <form method="post" action="{% url 'dailydash:routine-item-deactivate' pk=item.pk %}">
+                                {% csrf_token %}
+                                <button type="submit">Deaktivieren</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="list-row-sub">Keine Abendroutine-Items angelegt.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
 {% endblock %}

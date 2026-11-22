@@ -1,6 +1,16 @@
 from rest_framework import serializers
 
-from .models import Exercise, ExerciseCategory, ExerciseMuscleGroup, FoodLogEntry, MuscleGroup, PlannedSet, Recipe, WorkoutSet
+from .models import (
+    BodyMeasurement,
+    Exercise,
+    ExerciseCategory,
+    ExerciseMuscleGroup,
+    FoodLogEntry,
+    MuscleGroup,
+    PlannedSet,
+    Recipe,
+    WorkoutSet,
+)
 
 
 class ExerciseCategorySerializer(serializers.ModelSerializer):
@@ -56,6 +66,29 @@ class PlannedSetSerializer(serializers.ModelSerializer):
         model = PlannedSet
         fields = ["id", "exercise", "set_number", "reps", "weight_kg"]
         read_only_fields = ["id"]
+
+
+class BodyMeasurementSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BodyMeasurement
+        fields = [
+            "id",
+            "date",
+            "height_cm",
+            "weight_kg",
+            "body_fat_percent",
+            "skeletal_muscle_mass_kg",
+            "phase_angle_degrees",
+            "phase_angle_percentile",
+            "water_ratio_percent",
+            "muscle_right_arm_kg",
+            "muscle_left_arm_kg",
+            "muscle_torso_kg",
+            "muscle_right_leg_kg",
+            "muscle_left_leg_kg",
+            "created_at",
+        ]
+        read_only_fields = ["id", "created_at"]
 
 
 class RecipeSerializer(serializers.ModelSerializer):

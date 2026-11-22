@@ -58,6 +58,7 @@ class Dokument(models.Model):
     genre = models.ForeignKey(Genre, on_delete=models.SET_NULL, null=True, blank=True, related_name="dokumente")
     status = models.CharField(max_length=12, choices=STATUS_CHOICES, default=GEPLANT)
     favorite = models.BooleanField(default=False, verbose_name="Favorit")
+    archiviert = models.BooleanField(default=False, verbose_name="Archiviert")
     rating = models.PositiveSmallIntegerField(
         null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(5)], verbose_name="Bewertung"
     )

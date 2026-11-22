@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Wochenrückblick {{ review.iso_year }}-W{{ review.iso_week }} — Fokus App{% endblock %}
 
@@ -7,7 +8,7 @@
 <p><small>{{ week_start }} bis {{ week_end }}</small></p>
 
 <article>
-    <h3>Habits erfüllt</h3>
+    <h3>Übersicht Habit Tracker</h3>
     <h4>Daily</h4>
     {% if daily_summary %}
         <div style="overflow-x: auto;">
@@ -46,75 +47,17 @@
 </article>
 
 <article>
-    <h3>Jahresziele — Status &amp; Stand</h3>
-    <ul>
-        {% for ziel in jahresziele %}
-            <li>
-                <strong>{{ ziel.title }}</strong> — {{ ziel.get_status_display }}
-                <br><small>Fortschritt: {{ ziel.progress_percent }}% (Stand {{ ziel.current_value }} von {{ ziel.target_value }}, Start {{ ziel.start_value }}) · Zeit: {{ ziel.time_percent }}% ({{ ziel.start_date }} bis {{ ziel.end_date }})</small>
-                <br><a href="{% url 'goals:jahresziel-edit' pk=ziel.pk %}">Status &amp; Stand aktualisieren</a>
-            </li>
-        {% empty %}
-            <li>Keine Jahresziele definiert.</li>
-        {% endfor %}
-    </ul>
+    <h3>Was war gut? Was könnte diese Woche besser sein?</h3>
+    <form method="post" action="{% url 'reviews:save-habit-reflection' iso_year=review.iso_year iso_week=review.iso_week %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'reviews:detail' iso_year=review.iso_year iso_week=review.iso_week %}">
+        {{ habit_reflection_form.as_p }}
+        <button type="submit">Speichern</button>
+    </form>
 </article>
 
 <article>
-    <h3>Zoom out — Meilenstein-Fortschritt</h3>
-    <ul>
-        {% for m in meilensteine %}
-            <li>{{ m.jahresziel.title }} / {{ m.title }}: {{ m.progress_percent }}%</li>
-        {% empty %}
-            <li>Keine Meilensteine.</li>
-        {% endfor %}
-    </ul>
-    <h4>Projekt-Kalender (nach Enddatum)</h4>
-    <ul>
-        {% for p in projekte_calendar %}
-            <li>{{ p.end_date }} — {{ p.title }} ({{ p.get_status_display }})</li>
-        {% empty %}
-            <li>Keine Projekte mit Enddatum.</li>
-        {% endfor %}
-    </ul>
-</article>
-
-<article>
-    <h3>Zoom in — Projekt-Fokus</h3>
-    <h4>Diese Woche</h4>
-    <ul>
-        {% for p in projekte_focus_this_week %}<li>{{ p.title }}</li>{% empty %}<li>Kein Fokus gesetzt.</li>{% endfor %}
-    </ul>
-    <h4>Letzte Woche</h4>
-    <ul>
-        {% for p in projekte_focus_last_week %}<li>{{ p.title }}</li>{% empty %}<li>Kein Fokus gesetzt.</li>{% endfor %}
-    </ul>
-</article>
-
-<article>
-    <h3>Notizen — spontane Ideen</h3>
-    <ul>
-        {% for notiz in notizen %}
-            <li>
-                {{ notiz.title }}{% if notiz.comment %}: {{ notiz.comment }}{% endif %}
-                <br>
-                <a href="{% url 'dokumente:notiz-convert' pk=notiz.pk %}?next={% url 'reviews:detail' iso_year=review.iso_year iso_week=review.iso_week %}">In Projekt umwandeln</a>
-                ·
-                <form method="post" action="{% url 'dokumente:delete' pk=notiz.pk %}" style="display: inline;">
-                    {% csrf_token %}
-                    <input type="hidden" name="next" value="{% url 'reviews:detail' iso_year=review.iso_year iso_week=review.iso_week %}">
-                    <button type="submit" class="secondary outline" style="display: inline; width: auto; padding: 0.2rem 0.6rem;">Löschen</button>
-                </form>
-            </li>
-        {% empty %}
-            <li>Keine offenen Notizen.</li>
-        {% endfor %}
-    </ul>
-    <p><a href="{% url 'dokumente:add' %}">+ Neue Notiz anlegen</a></p>
-</article>
-
-<article>
-    <h3>Fitness</h3>
+    <h3>Fitness Tracker Übersicht</h3>
     <div style="overflow-x: auto;">
     <table>
         <thead>
@@ -160,18 +103,140 @@
 </article>
 
 <article>
-    <h3>Finanzen</h3>
-    <p><em>Kommt in einer späteren Phase.</em></p>
-</article>
-
-<article>
-    <h3>Reflexion</h3>
-    <form method="post">
+    <h3>Was war gut? Was könnte diese Woche besser sein?</h3>
+    <form method="post" action="{% url 'reviews:save-fitness-reflection' iso_year=review.iso_year iso_week=review.iso_week %}">
         {% csrf_token %}
-        {{ form.as_p }}
+        <input type="hidden" name="next" value="{% url 'reviews:detail' iso_year=review.iso_year iso_week=review.iso_week %}">
+        {{ fitness_reflection_form.as_p }}
         <button type="submit">Speichern</button>
     </form>
 </article>
 
+<article>
+    <h3>Notizen</h3>
+    <p><em>Notizen in Projekte verwandeln oder archivieren? Irgendwas favorisieren oder neu kategorisieren?</em></p>
+    <ul>
+        {% for notiz in notizen %}
+            <li>
+                {{ notiz.title }}{% if notiz.comment %}: {{ notiz.comment }}{% endif %}
+                <br>
+                <a href="{% url 'dokumente:notiz-convert' pk=notiz.pk %}?next={% url 'reviews:detail' iso_year=review.iso_year iso_week=review.iso_week %}">In Projekt umwandeln</a>
+                ·
+                <a href="{% url 'dokumente:notiz-retype' pk=notiz.pk %}?next={% url 'reviews:detail' iso_year=review.iso_year iso_week=review.iso_week %}">In anderen Typ umwandeln</a>
+                ·
+                <a href="{% url 'dokumente:edit' pk=notiz.pk %}">Bearbeiten</a>
+                ·
+                <form method="post" action="{% url 'dokumente:archive' pk=notiz.pk %}" style="display: inline;">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{% url 'reviews:detail' iso_year=review.iso_year iso_week=review.iso_week %}">
+                    <button type="submit" class="secondary outline" style="display: inline; width: auto; padding: 0.2rem 0.6rem;">Archivieren</button>
+                </form>
+                ·
+                <form method="post" action="{% url 'dokumente:delete' pk=notiz.pk %}" style="display: inline;">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{% url 'reviews:detail' iso_year=review.iso_year iso_week=review.iso_week %}">
+                    <button type="submit" class="secondary outline" style="display: inline; width: auto; padding: 0.2rem 0.6rem;">Löschen</button>
+                </form>
+            </li>
+        {% empty %}
+            <li>Keine offenen Notizen.</li>
+        {% endfor %}
+    </ul>
+    <p><a href="{% url 'dokumente:add' %}">+ Neue Notiz anlegen</a></p>
+</article>
+
+<article>
+    <h3>Zielsetzung — Zoom out</h3>
+
+    <h4>Jahresziele</h4>
+    <ul>
+        {% for row in jahresziele_rows %}
+            <li>
+                <strong>{{ row.obj.title }}</strong> — {{ row.obj.get_status_display }}
+                <br><small>Fortschritt: {{ row.obj.progress_percent }}% · Zeit: {{ row.obj.time_percent }}%</small>
+                <br><a href="{% url 'goals:jahresziel-edit' pk=row.obj.pk %}">Details ansehen</a>
+                {% include "reviews/_confirmation_checkbox.html" with kind="jahresziel" obj=row.obj confirmed=row.confirmed %}
+            </li>
+        {% empty %}
+            <li>Keine Jahresziele definiert.</li>
+        {% endfor %}
+    </ul>
+
+    <h4>Meilensteine</h4>
+    <ul>
+        {% for row in meilensteine_rows %}
+            <li>
+                {{ row.obj.jahresziel.title }} / {{ row.obj.title }} — {{ row.obj.progress_percent }}%
+                <a href="{% url 'goals:meilenstein-edit' pk=row.obj.pk %}">Details ansehen</a>
+                {% include "reviews/_confirmation_checkbox.html" with kind="meilenstein" obj=row.obj confirmed=row.confirmed %}
+            </li>
+        {% empty %}
+            <li>Keine Meilensteine.</li>
+        {% endfor %}
+    </ul>
+
+    <h4>Projekte</h4>
+    <ul>
+        {% for row in projekte_rows %}
+            <li>
+                {{ row.obj.title }} — {{ row.obj.get_status_display }}
+                {% if row.obj.end_date %}(bis {{ row.obj.end_date }}){% endif %}
+                <a href="{% url 'goals:projekt-edit' pk=row.obj.pk %}">Details ansehen</a>
+                {% include "reviews/_confirmation_checkbox.html" with kind="projekt" obj=row.obj confirmed=row.confirmed %}
+            </li>
+        {% empty %}
+            <li>Keine Projekte.</li>
+        {% endfor %}
+    </ul>
+
+    <h4>Zeitstrahl</h4>
+    <p><a href="{% url 'goals:projekt-create' %}">+ Neues Projekt</a></p>
+    {% include "goals/_timeline_body.html" with bars=timeline.bars unscheduled=timeline.unscheduled window_start=timeline.window_start total_days=timeline.total_days timeline_width_px=timeline.timeline_width_px px_per_day=timeline.px_per_day months=timeline.months today_left_px=timeline.today_left_px default_duration_days=timeline.default_duration_days only %}
+</article>
+
+<article>
+    <h3>Zielsetzung — Zoom in</h3>
+
+    <h4>Letzte Woche: Wochenziel-Review</h4>
+    {% if last_week_review and last_week_review.weekly_goal_projekt %}
+        <p>
+            Wochenziel war: <strong>{{ last_week_review.weekly_goal_projekt.title }}</strong>
+            (<a href="{% url 'goals:projekt-edit' pk=last_week_review.weekly_goal_projekt.pk %}">Projekt ansehen</a>)
+        </p>
+        <form method="post" action="{% url 'reviews:save-weekly-goal-review' iso_year=prev_iso_year iso_week=prev_iso_week %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'reviews:detail' iso_year=review.iso_year iso_week=review.iso_week %}">
+            {{ weekly_goal_review_form.as_p }}
+            <button type="submit">Speichern</button>
+        </form>
+    {% else %}
+        <p>Kein Wochenziel für letzte Woche gesetzt.</p>
+    {% endif %}
+
+    <h4>Nächste Woche: neues Wochenziel</h4>
+    <form method="post" action="{% url 'reviews:save-new-weekly-goal' iso_year=review.iso_year iso_week=review.iso_week %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'reviews:detail' iso_year=review.iso_year iso_week=review.iso_week %}">
+        {{ new_weekly_goal_form.as_p }}
+        <button type="submit">Speichern</button>
+    </form>
+    {% if not active_projekte_for_goal %}
+        <p><small>Keine aktiven Projekte verfügbar. <a href="{% url 'goals:projekt-create' %}">Neues Projekt anlegen</a></small></p>
+    {% endif %}
+</article>
+
+<article>
+    <h3>Finanzen</h3>
+    <p><em>Kommt in einer späteren Phase.</em></p>
+</article>
+
+<form method="post" action="{% url 'reviews:save-status' iso_year=review.iso_year iso_week=review.iso_week %}" style="display:inline;">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{% url 'reviews:detail' iso_year=review.iso_year iso_week=review.iso_week %}">
+    {{ status_form.as_p }}
+    <button type="submit">Status speichern</button>
+</form>
 <p><a href="{% url 'reviews:history' %}">Alle Wochenrückblicke ansehen</a></p>
+
+<script src="{% static 'js/projekt_timeline.js' %}"></script>
 {% endblock %}

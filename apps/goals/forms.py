@@ -98,6 +98,23 @@ class ProjektForm(forms.ModelForm):
         }
 
 
+class ProjektCreateForm(forms.ModelForm):
+    class Meta:
+        model = Projekt
+        fields = ["meilenstein", "title", "description", "next_step", "start_date", "end_date", "status"]
+        widgets = {
+            **DATE_WIDGETS,
+            "description": forms.Textarea(attrs={"rows": 3}),
+        }
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["meilenstein"].queryset = Meilenstein.objects.filter(
+            jahresziel__user=user, jahresziel__archived=False
+        ).select_related("jahresziel")
+        self.fields["meilenstein"].label_from_instance = lambda m: f"{m.jahresziel.title} › {m.title}"
+
+
 class OnboardingProjektIdeaForm(forms.ModelForm):
     class Meta:
         model = Projekt

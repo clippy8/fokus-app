@@ -6,6 +6,7 @@ from apps.dailydash.api_views import DayRoutineCheckViewSet, DayViewSet, Routine
 from apps.dokumente.api_views import DokumentViewSet, NotizeintragViewSet
 from apps.finanzen.api_views import FinanceEntryViewSet
 from apps.fitness.api_views import (
+    BodyMeasurementViewSet,
     ExerciseCategoryViewSet,
     ExerciseViewSet,
     FoodLogEntryViewSet,
@@ -42,6 +43,7 @@ router.register("muscle-groups", MuscleGroupViewSet, basename="muscle-group")
 router.register("exercises", ExerciseViewSet, basename="exercise")
 router.register("workout-sets", WorkoutSetViewSet, basename="workout-set")
 router.register("planned-sets", PlannedSetViewSet, basename="planned-set")
+router.register("body-measurements", BodyMeasurementViewSet, basename="body-measurement")
 router.register("recipes", RecipeViewSet, basename="recipe")
 router.register("food-log-entries", FoodLogEntryViewSet, basename="food-log-entry")
 router.register("finance-entries", FinanceEntryViewSet, basename="finance-entry")

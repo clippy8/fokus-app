@@ -3,15 +3,36 @@
 {% block title %}Verlauf — Fokus App{% endblock %}
 
 {% block content %}
-<h1>Verlauf</h1>
-<ul>
-    {% for day in days %}
-        <li>
-            <a href="{% url 'dailydash:day-detail' date=day.date|date:'Y-m-d' %}">{{ day.date }}</a>
-            {% if day.journal_text %}&mdash; <small>{{ day.journal_text|truncatewords:12 }}</small>{% endif %}
-        </li>
-    {% empty %}
-        <li>Noch keine Tage erfasst.</li>
+<nav aria-label="Monatsnavigation">
+    <ul>
+        <li><a href="{% url 'dailydash:history' %}?year={{ prev_year }}&amp;month={{ prev_month }}">&larr; Vorheriger Monat</a></li>
+    </ul>
+    <ul>
+        <li><strong>{{ month_first_day|date:"F Y" }}</strong></li>
+    </ul>
+    <ul>
+        <li><a href="{% url 'dailydash:history' %}?year={{ next_year }}&amp;month={{ next_month }}">N&auml;chster Monat &rarr;</a></li>
+    </ul>
+</nav>
+
+<div class="month-calendar">
+    <span class="weekday-label">Mo</span>
+    <span class="weekday-label">Di</span>
+    <span class="weekday-label">Mi</span>
+    <span class="weekday-label">Do</span>
+    <span class="weekday-label">Fr</span>
+    <span class="weekday-label">Sa</span>
+    <span class="weekday-label">So</span>
+
+    {% for week in weeks %}
+        {% for cell in week %}
+            {% if cell.clickable %}
+                <a class="day-cell{% if not cell.in_month %} other-month{% endif %}{% if cell.has_entry %} has-entry{% endif %}"
+                   href="{% url 'dailydash:day-detail' date=cell.date|date:'Y-m-d' %}">{{ cell.date.day }}</a>
+            {% else %}
+                <span class="day-cell disabled{% if not cell.in_month %} other-month{% endif %}{% if cell.is_today %} today{% endif %}{% if cell.has_entry %} has-entry{% endif %}">{{ cell.date.day }}</span>
+            {% endif %}
+        {% endfor %}
     {% endfor %}
-</ul>
+</div>
 {% endblock %}

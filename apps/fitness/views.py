@@ -4,7 +4,7 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count, Sum
+from django.db.models import Count
 from django.forms import modelformset_factory
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -14,6 +14,7 @@ from django.views.decorators.http import require_POST
 from apps.dailydash.services import get_or_create_day
 
 from .forms import (
+    BodyMeasurementForm,
     ExerciseForm,
     FoodLogEntryForm,
     PlannedSetFormSet,
@@ -21,7 +22,17 @@ from .forms import (
     WorkoutSetEntryForm,
     WorkoutSetFormSet,
 )
-from .models import Exercise, ExerciseCategory, ExerciseMuscleGroup, FoodLogEntry, PlannedSet, Recipe, WorkoutSet
+from .models import (
+    BodyMeasurement,
+    Exercise,
+    ExerciseCategory,
+    ExerciseMuscleGroup,
+    FoodLogEntry,
+    PlannedSet,
+    Recipe,
+    WorkoutSet,
+)
+from .services import get_food_day_context
 
 
 @login_required
@@ -45,7 +56,13 @@ def exercise_list(request):
         exercise.secondary_muscle_codes = [
             link.muscle_group.code for link in links if link.role == ExerciseMuscleGroup.SECONDARY
         ]
-    return render(request, "fitness/exercise_list.html", {"exercises": exercises})
+    active_exercises = [e for e in exercises if e.active]
+    inactive_exercises = [e for e in exercises if not e.active]
+    context = {
+        "active_exercises": active_exercises,
+        "inactive_exercises": inactive_exercises,
+    }
+    return render(request, "fitness/exercise_list.html", context)
 
 
 def _save_planned_set_formset(formset, exercise):
@@ -203,6 +220,47 @@ def workout_day(request, date):
 
 
 @login_required
+def body_measurement_list(request):
+    measurements = BodyMeasurement.objects.filter(user=request.user)
+    return render(request, "fitness/body_measurement_list.html", {"measurements": measurements})
+
+
+@login_required
+def body_measurement_add(request):
+    if request.method == "POST":
+        form = BodyMeasurementForm(request.POST, instance=BodyMeasurement(user=request.user))
+        if form.is_valid():
+            form.save()
+            return redirect("fitness:body-measurement-list")
+    else:
+        form = BodyMeasurementForm(initial={"date": timezone.localdate()})
+    return render(request, "fitness/body_measurement_form.html", {"form": form})
+
+
+@login_required
+def body_measurement_edit(request, pk):
+    measurement = get_object_or_404(BodyMeasurement, pk=pk, user=request.user)
+    if request.method == "POST":
+        form = BodyMeasurementForm(request.POST, instance=measurement)
+        if form.is_valid():
+            form.save()
+            return redirect("fitness:body-measurement-list")
+    else:
+        form = BodyMeasurementForm(instance=measurement)
+    return render(
+        request, "fitness/body_measurement_form.html", {"form": form, "measurement": measurement}
+    )
+
+
+@require_POST
+@login_required
+def body_measurement_delete(request, pk):
+    measurement = get_object_or_404(BodyMeasurement, pk=pk, user=request.user)
+    measurement.delete()
+    return redirect("fitness:body-measurement-list")
+
+
+@login_required
 def recipe_list(request):
     recipes = Recipe.objects.filter(user=request.user)
     return render(request, "fitness/recipe_list.html", {"recipes": recipes})
@@ -236,14 +294,9 @@ def recipe_edit(request, pk):
 @login_required
 def food_day(request, date):
     parsed_date = date_cls.fromisoformat(date)
-    day = get_or_create_day(request.user, parsed_date)
-    entries = FoodLogEntry.objects.filter(user=request.user, day=day).select_related("recipe")
-    totals = entries.aggregate(total_calories=Sum("calories_kcal"), total_protein=Sum("protein_g"))
     context = {
-        "day": day,
+        **get_food_day_context(request.user, parsed_date),
         "date": date,
-        "entries": entries,
-        "totals": totals,
         "prev_date": (parsed_date - timedelta(days=1)).isoformat(),
         "next_date": (parsed_date + timedelta(days=1)).isoformat(),
         "is_today": parsed_date == timezone.localdate(),

@@ -3,47 +3,194 @@
 {% block title %}{{ day.date }} — Fokus App{% endblock %}
 
 {% block content %}
-<nav aria-label="Tagesnavigation">
-    <ul>
-        <li><a href="{% url 'dailydash:day-detail' date=prev_date %}">&larr; Vorheriger Tag</a></li>
-    </ul>
-    <ul>
-        <li><strong>{{ day.date }}{% if is_today %} (heute){% endif %}</strong></li>
-    </ul>
-    <ul>
-        <li><a href="{% url 'dailydash:day-detail' date=next_date %}">N&auml;chster Tag &rarr;</a></li>
-    </ul>
-</nav>
-
-<div class="grid">
-    <article>
-        <h3>Morgenroutine</h3>
-        <ul style="list-style: none; padding: 0;">
-            {% for check in morning_checks %}
-                {% include "dailydash/_routine_check_row.html" with date=day.date|date:'Y-m-d' %}
-            {% empty %}
-                <li><a href="{% url 'dailydash:routine-item-list' %}">Noch keine Morgenroutine definiert.</a></li>
-            {% endfor %}
-        </ul>
-    </article>
-    <article>
-        <h3>Abendroutine</h3>
-        <ul style="list-style: none; padding: 0;">
-            {% for check in evening_checks %}
-                {% include "dailydash/_routine_check_row.html" with date=day.date|date:'Y-m-d' %}
-            {% empty %}
-                <li><a href="{% url 'dailydash:routine-item-list' %}">Noch keine Abendroutine definiert.</a></li>
-            {% endfor %}
-        </ul>
-    </article>
+<div class="dash-day-header">
+    <div>
+        <h1>{{ day.date|date:"l, j. F Y" }}</h1>
+        {% if is_today and weather %}
+        <span class="dash-weather">{{ weather.icon }} {{ weather.temperature }}&deg;C, {{ weather.description }} &mdash; {{ weather.location }}</span>
+        {% endif %}
+    </div>
 </div>
 
-<article>
-    <h3>Tagebuch</h3>
-    <form hx-post="{% url 'dailydash:journal-save' date=day.date|date:'Y-m-d' %}" hx-trigger="keyup changed delay:800ms" hx-target="#journal-save-status" hx-swap="innerHTML">
-        {% csrf_token %}
-        <textarea name="journal_text" rows="8" placeholder="Wie war dein Tag?">{{ day.journal_text }}</textarea>
-        <div id="journal-save-status"></div>
-    </form>
-</article>
+<nav class="dash-day-nav" aria-label="Tagesnavigation">
+    <a href="{% url 'dailydash:day-detail' date=prev_date %}"><i class="bi bi-chevron-left"></i> Vorheriger Tag</a>
+    {% if is_today %}
+        <span class="dash-today-pill"><i class="bi bi-circle-fill" style="font-size: 0.4rem;"></i> Heute</span>
+    {% else %}
+        <a href="{% url 'dailydash:today' %}"><i class="bi bi-calendar-check"></i> Heute</a>
+    {% endif %}
+    {% if can_go_next %}
+        <a href="{% url 'dailydash:day-detail' date=next_date %}">Nächster Tag <i class="bi bi-chevron-right"></i></a>
+    {% endif %}
+    <span class="dash-day-nav-spacer"></span>
+    <a href="{% url 'dailydash:history' %}">Verlauf <i class="bi bi-chevron-right"></i></a>
+</nav>
+
+<div class="dashboard-grid">
+    <div class="dashboard-main">
+        <div class="dash-card">
+            <div class="dash-card-header" style="--accent: #5ec8e0;">
+                <span class="dash-card-icon"><i class="bi bi-calendar2-day"></i></span>
+                <h3>Tagesübersicht</h3>
+            </div>
+            <div class="dash-subheading">Morgenroutine</div>
+            <ul class="checklist">
+                {% for check in morning_checks %}
+                    {% include "dailydash/_routine_check_row.html" with date=day.date|date:'Y-m-d' %}
+                {% empty %}
+                    <li><a href="{% url 'dailydash:routine-item-list' %}" class="dash-empty">Noch keine Morgenroutine definiert.</a></li>
+                {% endfor %}
+            </ul>
+            <div class="dash-subheading">Abendroutine</div>
+            <ul class="checklist">
+                {% for check in evening_checks %}
+                    {% include "dailydash/_routine_check_row.html" with date=day.date|date:'Y-m-d' %}
+                {% empty %}
+                    <li><a href="{% url 'dailydash:routine-item-list' %}" class="dash-empty">Noch keine Abendroutine definiert.</a></li>
+                {% endfor %}
+            </ul>
+            <div class="dash-subheading">Tagebuch</div>
+            <form class="dash-journal" hx-post="{% url 'dailydash:journal-save' date=day.date|date:'Y-m-d' %}" hx-trigger="keyup changed delay:800ms" hx-target="#journal-save-status" hx-swap="innerHTML">
+                {% csrf_token %}
+                <textarea name="journal_text" rows="5" placeholder="Wie war dein Tag?">{{ day.journal_text }}</textarea>
+                <div id="journal-save-status"></div>
+            </form>
+        </div>
+
+        <div class="dash-card">
+            <div class="dash-card-header" style="--accent: #2156c9;">
+                <span class="dash-card-icon"><i class="bi bi-arrow-repeat"></i></span>
+                <h3>Habit Tracker</h3>
+                <a href="{% url 'habits:list' %}" class="dash-card-action"><i class="bi bi-gear"></i></a>
+            </div>
+            <div class="dash-subheading">Daily</div>
+            <ul class="checklist">
+                {% for entry in daily_habits %}
+                    {% include "habits/_daily_habit_row.html" with habit=entry.habit checked=entry.checked date=today %}
+                {% empty %}
+                    <li class="dash-empty">Keine Daily Habits angelegt.</li>
+                {% endfor %}
+            </ul>
+            <div class="dash-subheading">Weekly (KW {{ iso_week }}/{{ iso_year }})</div>
+            <ul class="checklist">
+                {% for entry in weekly_habits %}
+                    {% include "habits/_weekly_habit_row.html" with habit=entry.habit checked=entry.checked iso_year=iso_year iso_week=iso_week %}
+                {% empty %}
+                    <li class="dash-empty">Keine Weekly Habits angelegt.</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="dash-card">
+            <div class="dash-card-header" style="--accent: #178a4c;">
+                <span class="dash-card-icon"><i class="bi bi-activity"></i></span>
+                <h3>Fitness Tracker</h3>
+                <a href="{% url 'fitness:index' %}" class="dash-card-action">Fitness-Hub <i class="bi bi-chevron-right"></i></a>
+            </div>
+            <div class="dash-subheading">Ernährung</div>
+            <ul class="dash-mini-list">
+                {% for entry in food_entries %}
+                    <li>{{ entry.name }} <span class="list-row-sub">{{ entry.amount_g|default:"—" }} g · {{ entry.calories_kcal|default:"—" }} kcal · {{ entry.protein_g|default:"—" }} g Protein</span></li>
+                {% empty %}
+                    <li class="dash-empty">Noch keine Einträge für diesen Tag.</li>
+                {% endfor %}
+            </ul>
+            {% if food_entries %}<p class="list-row-sub">Summe: {{ food_totals.total_calories|default:0 }} kcal / {{ food_totals.total_protein|default:0 }} g Protein</p>{% endif %}
+            <div class="dash-subheading">Training</div>
+            <ul class="dash-mini-list">
+                {% for line in workout_summary %}
+                    <li>{{ line }}</li>
+                {% empty %}
+                    <li class="dash-empty">Kein Training erfasst.</li>
+                {% endfor %}
+            </ul>
+            <div class="page-header-actions" style="margin-top: 1rem;">
+                <a href="{% url 'fitness:food-entry-add' date=day.date|date:'Y-m-d' %}" role="button" class="secondary">+ Essen hinzufügen</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-side">
+        <div class="dash-card">
+            <div class="dash-card-header" style="--accent: #2156c9;">
+                <span class="dash-card-icon"><i class="bi bi-check2-square"></i></span>
+                <h3>ToDos</h3>
+                <a href="{% url 'goals:todo-list' %}" class="dash-card-action">Alle <i class="bi bi-chevron-right"></i></a>
+            </div>
+            <ul class="checklist">
+                {% for todo in dashboard_todos %}
+                    {% include "goals/_todo_dashboard_row.html" %}
+                {% empty %}
+                    <li class="dash-empty">Keine offenen ToDos.</li>
+                {% endfor %}
+            </ul>
+            <div class="page-header-actions" style="margin-top: 0.75rem;">
+                <a href="{% url 'goals:todo-add' %}" role="button" class="secondary">+ Neues ToDo</a>
+            </div>
+        </div>
+
+        <div class="dash-card">
+            <div class="dash-card-header" style="--accent: #6b7280;">
+                <span class="dash-card-icon"><i class="bi bi-sticky"></i></span>
+                <h3>Notizen</h3>
+                <a href="{% url 'dokumente:list' %}?type=notiz" class="dash-card-action">Alle <i class="bi bi-chevron-right"></i></a>
+            </div>
+            <ul class="dash-mini-list">
+                {% for notiz in recent_notizen %}
+                    <li>
+                        <a href="{% url 'dokumente:edit' pk=notiz.pk %}" class="list-row-title">{{ notiz.title }}</a>
+                        <span class="pill {{ notiz.status_pill_class }}">{{ notiz.get_status_display }}</span>
+                        {% if notiz.comment %}<div class="list-row-sub">{{ notiz.comment|truncatewords:14 }}</div>{% endif %}
+                    </li>
+                {% empty %}
+                    <li class="dash-empty">Noch keine Notizen angelegt.</li>
+                {% endfor %}
+            </ul>
+            <div class="page-header-actions" style="margin-top: 0.75rem;">
+                <a href="{% url 'dokumente:add' %}?type=notiz" role="button" class="secondary">+ Neue Notiz</a>
+            </div>
+        </div>
+
+        <div class="dash-card">
+            <div class="dash-card-header" style="--accent: #f2994a;">
+                <span class="dash-card-icon"><i class="bi bi-kanban"></i></span>
+                <h3>Dringlichste Projekte</h3>
+                <a href="{% url 'goals:projekt-timeline' %}" class="dash-card-action">Alle <i class="bi bi-chevron-right"></i></a>
+            </div>
+            <ul class="dash-mini-list">
+                {% for entry in urgent_projekte %}
+                    <li>
+                        <a href="{% url 'goals:projekt-edit' pk=entry.projekt.pk %}" class="list-row-title">
+                            {% if entry.is_wochenziel %}<i class="bi bi-star-fill" style="color: var(--ember-500); font-size: 0.75rem;"></i>{% endif %}
+                            {{ entry.projekt.title }}
+                        </a>
+                        <span class="pill {{ entry.pill_class }}">{{ entry.projekt.get_status_display }}</span>
+                        <div class="list-row-sub">{% if entry.projekt.end_date %}bis {{ entry.projekt.end_date }}{% else %}kein Termin{% endif %}</div>
+                    </li>
+                {% empty %}
+                    <li class="dash-empty">Keine laufenden Projekte.</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="dash-card">
+            <div class="dash-card-header" style="--accent: #8b5cf6;">
+                <span class="dash-card-icon"><i class="bi bi-journal-text"></i></span>
+                <h3>Favoriten</h3>
+                <a href="{% url 'dokumente:list' %}" class="dash-card-action">Alle <i class="bi bi-chevron-right"></i></a>
+            </div>
+            <ul class="dash-mini-list">
+                {% for dokument in favorite_dokumente %}
+                    <li>
+                        <a href="{% url 'dokumente:edit' pk=dokument.pk %}" class="list-row-title">{{ dokument.title }}</a>
+                        <span class="list-row-sub">{{ dokument.get_type_display }}</span>
+                        {% if dokument.rating_stars %}<div style="color: var(--ember-500); font-size: 0.8rem;">{{ dokument.rating_stars }}</div>{% endif %}
+                    </li>
+                {% empty %}
+                    <li class="dash-empty">Noch keine favorisierten Dokumente.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
 {% endblock %}

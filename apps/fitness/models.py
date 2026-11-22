@@ -143,6 +143,55 @@ class PlannedSet(models.Model):
         return f"{self.exercise.name} / Plan-Satz {self.set_number}"
 
 
+class BodyMeasurement(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="body_measurements")
+    date = models.DateField(verbose_name="Datum")
+    height_cm = models.DecimalField(
+        max_digits=5, decimal_places=1, null=True, blank=True, verbose_name="Größe (cm)"
+    )
+    weight_kg = models.DecimalField(
+        max_digits=5, decimal_places=1, null=True, blank=True, verbose_name="Gewicht (kg)"
+    )
+    body_fat_percent = models.DecimalField(
+        max_digits=4, decimal_places=1, null=True, blank=True, verbose_name="Körperfettanteil (%)"
+    )
+    skeletal_muscle_mass_kg = models.DecimalField(
+        max_digits=5, decimal_places=1, null=True, blank=True, verbose_name="Skelettmuskelmasse (kg)"
+    )
+    phase_angle_degrees = models.DecimalField(
+        max_digits=3, decimal_places=1, null=True, blank=True, verbose_name="Phasenwinkel (°)"
+    )
+    phase_angle_percentile = models.PositiveSmallIntegerField(
+        null=True, blank=True, verbose_name="Phasenwinkel-Perzentile"
+    )
+    water_ratio_percent = models.DecimalField(
+        max_digits=4, decimal_places=1, null=True, blank=True, verbose_name="Wasserverhältnis (%)"
+    )
+    muscle_right_arm_kg = models.DecimalField(
+        max_digits=4, decimal_places=2, null=True, blank=True, verbose_name="Skelettmuskelmasse rechter Arm (kg)"
+    )
+    muscle_left_arm_kg = models.DecimalField(
+        max_digits=4, decimal_places=2, null=True, blank=True, verbose_name="Skelettmuskelmasse linker Arm (kg)"
+    )
+    muscle_torso_kg = models.DecimalField(
+        max_digits=5, decimal_places=2, null=True, blank=True, verbose_name="Skelettmuskelmasse Torso (kg)"
+    )
+    muscle_right_leg_kg = models.DecimalField(
+        max_digits=4, decimal_places=2, null=True, blank=True, verbose_name="Skelettmuskelmasse rechtes Bein (kg)"
+    )
+    muscle_left_leg_kg = models.DecimalField(
+        max_digits=4, decimal_places=2, null=True, blank=True, verbose_name="Skelettmuskelmasse linkes Bein (kg)"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date"]
+        unique_together = ("user", "date")
+
+    def __str__(self):
+        return f"{self.user} / {self.date}"
+
+
 class Recipe(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="recipes")
     name = models.CharField(max_length=200)

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}Neues Projekt — Fokus App{% endblock %}
+
+{% block content %}
+<h1>Neues Projekt</h1>
+{% if no_meilenstein %}
+<p>Du brauchst zuerst ein Jahresziel mit Meilenstein, bevor du ein Projekt anlegen kannst.</p>
+<a href="{% url 'goals:list' %}" role="button">Zu den Zielen</a>
+{% else %}
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Speichern</button>
+    <a href="{% url 'goals:projekt-timeline' %}" role="button" class="secondary">Abbrechen</a>
+</form>
+{% endif %}
+{% endblock %}

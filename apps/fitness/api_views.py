@@ -1,8 +1,9 @@
 from rest_framework import viewsets
 from rest_framework.exceptions import PermissionDenied
 
-from .models import Exercise, ExerciseCategory, FoodLogEntry, MuscleGroup, PlannedSet, Recipe, WorkoutSet
+from .models import BodyMeasurement, Exercise, ExerciseCategory, FoodLogEntry, MuscleGroup, PlannedSet, Recipe, WorkoutSet
 from .serializers import (
+    BodyMeasurementSerializer,
     ExerciseCategorySerializer,
     ExerciseSerializer,
     FoodLogEntrySerializer,
@@ -57,6 +58,16 @@ class PlannedSetViewSet(viewsets.ModelViewSet):
         if exercise.user_id != self.request.user.id:
             raise PermissionDenied("Nicht deine Übung.")
         serializer.save()
+
+
+class BodyMeasurementViewSet(viewsets.ModelViewSet):
+    serializer_class = BodyMeasurementSerializer
+
+    def get_queryset(self):
+        return BodyMeasurement.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
 
 
 class RecipeViewSet(viewsets.ModelViewSet):

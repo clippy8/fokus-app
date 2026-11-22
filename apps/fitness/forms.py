@@ -1,7 +1,16 @@
 from django import forms
 from django.forms import inlineformset_factory, modelformset_factory
 
-from .models import Exercise, ExerciseMuscleGroup, FoodLogEntry, MuscleGroup, PlannedSet, Recipe, WorkoutSet
+from .models import (
+    BodyMeasurement,
+    Exercise,
+    ExerciseMuscleGroup,
+    FoodLogEntry,
+    MuscleGroup,
+    PlannedSet,
+    Recipe,
+    WorkoutSet,
+)
 
 
 class ExerciseForm(forms.ModelForm):
@@ -56,6 +65,29 @@ class ExerciseForm(forms.ModelForm):
                 for mg in secondary
             ]
         )
+
+
+class BodyMeasurementForm(forms.ModelForm):
+    class Meta:
+        model = BodyMeasurement
+        fields = [
+            "date",
+            "height_cm",
+            "weight_kg",
+            "body_fat_percent",
+            "skeletal_muscle_mass_kg",
+            "phase_angle_degrees",
+            "phase_angle_percentile",
+            "water_ratio_percent",
+            "muscle_right_arm_kg",
+            "muscle_left_arm_kg",
+            "muscle_torso_kg",
+            "muscle_right_leg_kg",
+            "muscle_left_leg_kg",
+        ]
+        widgets = {
+            "date": forms.DateInput(attrs={"type": "date"}),
+        }
 
 
 class RecipeForm(forms.ModelForm):

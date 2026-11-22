@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
@@ -7,11 +7,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .forms import JahreszielForm, MeilensteinForm, ProjektForm, TodoForm
+from .forms import JahreszielForm, MeilensteinForm, ProjektCreateForm, ProjektForm, TodoForm
 from .models import Jahresziel, Meilenstein, ProjectWeekFocus, Projekt, Todo
-
-TIMELINE_DEFAULT_DURATION_DAYS = 7
-PX_PER_DAY = 24
+from .services import build_timeline_context
 
 
 @login_required
@@ -28,6 +26,24 @@ def jahresziel_list(request):
     )
     context = {"jahresziele": jahresziele, "focused_ids": focused_ids}
     return render(request, "goals/jahresziel_list.html", context)
+
+
+@login_required
+def meilenstein_list(request):
+    meilensteine = (
+        Meilenstein.objects.filter(jahresziel__user=request.user, jahresziel__archived=False)
+        .select_related("jahresziel")
+        .prefetch_related("projekte")
+        .order_by("jahresziel__title", "deadline", "order", "id")
+    )
+    iso_year, iso_week, _ = timezone.localdate().isocalendar()
+    focused_ids = set(
+        ProjectWeekFocus.objects.filter(
+            iso_year=iso_year, iso_week=iso_week, projekt__meilenstein__jahresziel__user=request.user
+        ).values_list("projekt_id", flat=True)
+    )
+    context = {"meilensteine": meilensteine, "focused_ids": focused_ids}
+    return render(request, "goals/meilenstein_list.html", context)
 
 
 @login_required
@@ -116,6 +132,21 @@ def projekt_add(request, meilenstein_pk):
 
 
 @login_required
+def projekt_create(request):
+    has_meilenstein = Meilenstein.objects.filter(jahresziel__user=request.user, jahresziel__archived=False).exists()
+    if not has_meilenstein:
+        return render(request, "goals/projekt_create_form.html", {"no_meilenstein": True})
+    if request.method == "POST":
+        form = ProjektCreateForm(request.POST, user=request.user)
+        if form.is_valid():
+            form.save()
+            return redirect("goals:projekt-timeline")
+    else:
+        form = ProjektCreateForm(user=request.user)
+    return render(request, "goals/projekt_create_form.html", {"form": form})
+
+
+@login_required
 def projekt_edit(request, pk):
     projekt = get_object_or_404(Projekt, pk=pk, meilenstein__jahresziel__user=request.user)
     if request.method == "POST":
@@ -144,14 +175,22 @@ def projekt_toggle_focus(request, pk):
 
 @login_required
 def todo_list(request):
-    todos = Todo.objects.filter(user=request.user)
+    todos = Todo.objects.filter(user=request.user).select_related("projekt")
     status = request.GET.get("status")
     if status:
         todos = todos.filter(status=status)
     projekt_id = request.GET.get("projekt")
     if projekt_id:
         todos = todos.filter(projekt_id=projekt_id)
-    return render(request, "goals/todo_list.html", {"todos": todos, "status": status})
+    open_todos = [t for t in todos if t.status == Todo.OPEN]
+    done_todos = [t for t in todos if t.status == Todo.DONE]
+    context = {
+        "open_todos": open_todos,
+        "done_todos": done_todos,
+        "status": status,
+        "today_date": timezone.localdate(),
+    }
+    return render(request, "goals/todo_list.html", context)
 
 
 @login_required
@@ -192,62 +231,14 @@ def todo_toggle_done(request, pk):
         todo.status = Todo.DONE
         todo.completed_at = timezone.now()
     todo.save()
-    return render(request, "goals/_todo_row.html", {"todo": todo})
+    if request.GET.get("display") == "checkbox":
+        return render(request, "goals/_todo_dashboard_row.html", {"todo": todo})
+    return render(request, "goals/_todo_row.html", {"todo": todo, "today_date": timezone.localdate()})
 
 
 @login_required
 def projekt_timeline(request):
-    projekte = (
-        Projekt.objects.filter(meilenstein__jahresziel__user=request.user)
-        .select_related("meilenstein", "meilenstein__jahresziel")
-        .order_by("meilenstein__jahresziel_id", "meilenstein_id", "id")
-    )
-    scheduled = [p for p in projekte if p.start_date and p.end_date]
-    unscheduled = [p for p in projekte if not (p.start_date and p.end_date)]
-
-    today = timezone.localdate()
-    if scheduled:
-        window_start = min(p.start_date for p in scheduled) - timedelta(days=7)
-        window_end = max(p.end_date for p in scheduled) + timedelta(days=30)
-    else:
-        window_start = today - timedelta(days=7)
-        window_end = today + timedelta(days=90)
-    total_days = max(1, (window_end - window_start).days)
-
-    months = []
-    cursor = date(window_start.year, window_start.month, 1)
-    while cursor <= window_end:
-        offset_days = (cursor - window_start).days
-        if offset_days >= 0:
-            months.append({"label": cursor.strftime("%b %Y"), "left_px": offset_days * PX_PER_DAY})
-        if cursor.month == 12:
-            cursor = date(cursor.year + 1, 1, 1)
-        else:
-            cursor = date(cursor.year, cursor.month + 1, 1)
-
-    bars = []
-    for p in scheduled:
-        start_offset = (p.start_date - window_start).days
-        duration_days = max(1, (p.end_date - p.start_date).days)
-        bars.append(
-            {
-                "projekt": p,
-                "left_px": start_offset * PX_PER_DAY,
-                "width_px": duration_days * PX_PER_DAY,
-            }
-        )
-
-    context = {
-        "bars": bars,
-        "unscheduled": unscheduled,
-        "window_start": window_start,
-        "total_days": total_days,
-        "timeline_width_px": total_days * PX_PER_DAY,
-        "px_per_day": PX_PER_DAY,
-        "months": months,
-        "today_left_px": (today - window_start).days * PX_PER_DAY,
-        "default_duration_days": TIMELINE_DEFAULT_DURATION_DAYS,
-    }
+    context = build_timeline_context(request.user)
     return render(request, "goals/projekt_timeline.html", context)
 
 

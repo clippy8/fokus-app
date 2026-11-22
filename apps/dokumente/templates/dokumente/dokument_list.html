@@ -3,10 +3,14 @@
 {% block title %}Dokumente — Fokus App{% endblock %}
 
 {% block content %}
-<h1>Dokumente</h1>
-<p><a href="{% url 'dokumente:add' %}" role="button">+ Neues Dokument</a></p>
+<div class="page-header">
+    <h1>Dokumente</h1>
+    <div class="page-header-actions">
+        <a href="{% url 'dokumente:add' %}" role="button">+ Neues Dokument</a>
+    </div>
+</div>
 
-<form method="get" class="grid">
+<form method="get" class="list-toolbar">
     <select name="type" onchange="this.form.submit()">
         <option value="">Alle Typen</option>
         {% for value, label in type_choices %}
@@ -23,30 +27,70 @@
         <input type="checkbox" name="favorite" value="1" {% if favorite_only %}checked{% endif %} onchange="this.form.submit()">
         Nur Favoriten
     </label>
+    <label>
+        <input type="checkbox" name="archiviert" value="1" {% if show_archived %}checked{% endif %} onchange="this.form.submit()">
+        Auch archivierte anzeigen
+    </label>
 </form>
 
-<div class="grid">
-    {% for dokument in dokumente %}
-    <article>
-        {% if dokument.image %}
-        <img src="{{ dokument.image.url }}" alt="{{ dokument.title }}" style="max-height: 150px; object-fit: cover; width: 100%;">
-        {% endif %}
-        <h4>
-            {% if dokument.favorite %}★{% endif %} {{ dokument.title }}
-        </h4>
-        <p>
-            {{ dokument.get_type_display }} · {{ dokument.get_status_display }}
-            {% if dokument.genre %} · {{ dokument.genre }}{% endif %}
-        </p>
-        {% if dokument.rating %}
-        <p>{{ dokument.rating_stars }}</p>
-        {% endif %}
-        {% if dokument.comment %}<p>{{ dokument.comment|truncatewords:25 }}</p>{% endif %}
-        {% if dokument.url %}<p><a href="{{ dokument.url }}" target="_blank" rel="noopener">Link öffnen</a></p>{% endif %}
-        <a href="{% url 'dokumente:edit' pk=dokument.pk %}">Bearbeiten</a>
-    </article>
+<div class="list-card">
+    {% for group in type_groups %}
+    <div class="list-group" style="--accent: {{ group.color }};">
+        <button type="button" class="list-group-header">
+            <span class="list-group-dot"></span>
+            <span class="list-group-title">{{ group.label }}</span>
+            <span class="list-group-count">{{ group.count }}</span>
+            <i class="bi bi-chevron-down list-group-chevron"></i>
+        </button>
+        <div class="list-group-body">
+            <table class="list-table">
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th>Titel</th>
+                        <th>Status</th>
+                        <th>Bewertung</th>
+                        <th>Genre</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for dokument in group.documents %}
+                    <tr>
+                        <td>
+                            <span class="list-row-icon">
+                                {% if dokument.image %}
+                                    <img src="{{ dokument.image.url }}" alt="">
+                                {% else %}
+                                    <i class="bi {{ group.icon }}"></i>
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{% url 'dokumente:edit' pk=dokument.pk %}" class="list-row-title">
+                                {% if dokument.favorite %}<i class="bi bi-star-fill" style="color: var(--ember-500); font-size: 0.8rem;"></i>{% endif %}
+                                {{ dokument.title }}
+                            </a>
+                            {% if dokument.comment %}<div class="list-row-sub">{{ dokument.comment|truncatewords:16 }}</div>{% endif %}
+                            {% if dokument.archiviert %}<div class="list-row-sub"><i class="bi bi-archive"></i> archiviert</div>{% endif %}
+                        </td>
+                        <td><span class="pill {{ dokument.status_pill_class }}">{{ dokument.get_status_display }}</span></td>
+                        <td>{% if dokument.rating %}<span style="color: var(--ember-500);">{{ dokument.rating_stars }}</span>{% else %}<span class="list-row-sub">—</span>{% endif %}</td>
+                        <td>{{ dokument.genre|default:"—" }}</td>
+                        <td class="list-row-actions">
+                            <span class="list-row-action-slot">
+                                {% if dokument.url %}<a href="{{ dokument.url }}" target="_blank" rel="noopener" title="Link öffnen"><i class="bi bi-box-arrow-up-right"></i></a>{% endif %}
+                            </span>
+                            <a href="{% url 'dokumente:edit' pk=dokument.pk %}">Bearbeiten</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
     {% empty %}
-    <p>Noch keine Dokumente angelegt.</p>
+    <p class="list-empty">Noch keine Dokumente angelegt.</p>
     {% endfor %}
 </div>
 {% endblock %}

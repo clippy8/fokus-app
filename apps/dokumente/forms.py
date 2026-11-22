@@ -21,14 +21,7 @@ class DokumentForm(forms.ModelForm):
         fields = ["type", "title", "status", "favorite", "rating", "comment", "url", "image"]
         widgets = {
             "title": forms.TextInput(
-                attrs={
-                    "placeholder": "Neues Dokument",
-                    "autofocus": True,
-                    "style": (
-                        "font-size: 1.75rem; font-weight: 700; border: none; padding: 0; "
-                        "margin-bottom: 1rem; background: transparent; width: 100%;"
-                    ),
-                }
+                attrs={"placeholder": "Neues Dokument", "autofocus": True, "class": "form-title-input"}
             ),
             "rating": forms.NumberInput(attrs={"min": 1, "max": 5}),
             "comment": forms.Textarea(attrs={"rows": 4}),
@@ -47,6 +40,12 @@ class DokumentForm(forms.ModelForm):
         if commit:
             dokument.save()
         return dokument
+
+
+class NotizRetypeForm(DokumentForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["type"].choices = [c for c in Dokument.TYPE_CHOICES if c[0] != Dokument.NOTIZ]
 
 
 class NotizeintragForm(forms.ModelForm):

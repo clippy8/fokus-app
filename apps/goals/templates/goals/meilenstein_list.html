@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Meilensteine — Fokus App{% endblock %}
+
+{% block content %}
+<h1>Meilensteine</h1>
+
+{% regroup meilensteine by jahresziel as jahresziel_list %}
+{% for group in jahresziel_list %}
+<article>
+    <header>
+        <strong>{{ group.grouper.title }}</strong>
+        <a href="{% url 'goals:jahresziel-edit' pk=group.grouper.pk %}">Jahresziel bearbeiten</a>
+    </header>
+    {% for meilenstein in group.list %}
+        {% include "goals/_meilenstein_block.html" %}
+    {% endfor %}
+    <p><a href="{% url 'goals:meilenstein-add' jahresziel_pk=group.grouper.pk %}">+ Weiterer Meilenstein</a> <small>(max. 3)</small></p>
+</article>
+{% empty %}
+<p>Noch keine Meilensteine definiert.</p>
+{% endfor %}
+{% endblock %}

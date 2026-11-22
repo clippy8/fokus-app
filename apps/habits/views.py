@@ -9,32 +9,12 @@ from apps.dailydash.services import get_or_create_day
 
 from .forms import HabitForm
 from .models import DailyHabitCheck, Habit, WeeklyHabitCheck
+from .services import get_habit_tracker_context
 
 
 @login_required
 def habit_list(request):
-    today = timezone.localdate()
-    iso_year, iso_week, _ = today.isocalendar()
-    day = get_or_create_day(request.user, today)
-
-    habits = Habit.objects.filter(user=request.user, active=True)
-    daily_habits = []
-    weekly_habits = []
-    for habit in habits:
-        if habit.frequency == Habit.DAILY:
-            checked = DailyHabitCheck.objects.filter(habit=habit, day=day).exists()
-            daily_habits.append({"habit": habit, "checked": checked})
-        else:
-            checked = WeeklyHabitCheck.objects.filter(habit=habit, iso_year=iso_year, iso_week=iso_week).exists()
-            weekly_habits.append({"habit": habit, "checked": checked})
-
-    context = {
-        "daily_habits": daily_habits,
-        "weekly_habits": weekly_habits,
-        "today": today.isoformat(),
-        "iso_year": iso_year,
-        "iso_week": iso_week,
-    }
+    context = get_habit_tracker_context(request.user, timezone.localdate())
     return render(request, "habits/habit_list.html", context)
 
 

@@ -15,6 +15,11 @@ urlpatterns = [
 
     path("training/<str:date>/", views.workout_day, name="workout-day"),
 
+    path("koerperwerte/", views.body_measurement_list, name="body-measurement-list"),
+    path("koerperwerte/add/", views.body_measurement_add, name="body-measurement-add"),
+    path("koerperwerte/<int:pk>/edit/", views.body_measurement_edit, name="body-measurement-edit"),
+    path("koerperwerte/<int:pk>/delete/", views.body_measurement_delete, name="body-measurement-delete"),
+
     path("rezepte/", views.recipe_list, name="recipe-list"),
     path("rezepte/add/", views.recipe_add, name="recipe-add"),
     path("rezepte/<int:pk>/edit/", views.recipe_edit, name="recipe-edit"),

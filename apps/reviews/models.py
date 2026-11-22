@@ -23,15 +23,30 @@ class WeeklyReview(models.Model):
     iso_year = models.PositiveSmallIntegerField()
     iso_week = models.PositiveSmallIntegerField()
 
-    reflection_good = models.TextField(blank=True)
-    reflection_improve = models.TextField(blank=True)
+    habit_reflection_good = models.TextField(blank=True)
+    habit_reflection_improve = models.TextField(blank=True)
+    fitness_reflection_good = models.TextField(blank=True)
+    fitness_reflection_improve = models.TextField(blank=True)
 
-    weekly_goal_text = models.TextField(blank=True)
+    weekly_goal_projekt = models.ForeignKey(
+        "goals.Projekt",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="weekly_goal_reviews",
+    )
     weekly_goal_achieved = models.CharField(max_length=10, choices=ACHIEVED_CHOICES, blank=True)
     weekly_goal_reflection = models.TextField(blank=True)
 
-    numbers_reviewed = models.BooleanField(default=False)
-    most_important_confirmed = models.BooleanField(default=False)
+    confirmed_jahresziele = models.ManyToManyField(
+        "goals.Jahresziel", blank=True, related_name="confirmed_in_reviews"
+    )
+    confirmed_meilensteine = models.ManyToManyField(
+        "goals.Meilenstein", blank=True, related_name="confirmed_in_reviews"
+    )
+    confirmed_projekte = models.ManyToManyField(
+        "goals.Projekt", blank=True, related_name="confirmed_in_reviews"
+    )
 
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=DRAFT)
 

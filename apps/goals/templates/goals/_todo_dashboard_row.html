@@ -1,0 +1,13 @@
+<li class="todo-dashboard-row {% if todo.status == 'done' %}checked{% endif %}" id="todo-dashboard-{{ todo.id }}">
+    <label>
+        <input
+            type="checkbox"
+            {% if todo.status == 'done' %}checked{% endif %}
+            hx-post="{% url 'goals:todo-toggle-done' pk=todo.id %}?display=checkbox"
+            hx-target="#todo-dashboard-{{ todo.id }}"
+            hx-swap="outerHTML"
+        >
+        {{ todo.title }}
+        {% if todo.due_date %}<small>(bis {{ todo.due_date }})</small>{% endif %}
+    </label>
+</li>

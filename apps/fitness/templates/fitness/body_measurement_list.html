@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Körperwerte — Fokus App{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Körperwerte</h1>
+    <div class="page-header-actions">
+        <a href="{% url 'fitness:body-measurement-add' %}" role="button">+ Neue Messung</a>
+    </div>
+</div>
+
+<div class="list-card">
+    <table class="list-table">
+        <thead>
+            <tr>
+                <th>Datum</th>
+                <th>Gewicht</th>
+                <th>Größe</th>
+                <th>Körperfett</th>
+                <th>Skelettmuskelmasse</th>
+                <th>Phasenwinkel</th>
+                <th>Wasser</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for m in measurements %}
+            <tr>
+                <td><span class="list-row-title">{{ m.date|date:"d.m.Y" }}</span></td>
+                <td>{{ m.weight_kg|default:"—" }} kg</td>
+                <td>{{ m.height_cm|default:"—" }} cm</td>
+                <td>{{ m.body_fat_percent|default:"—" }} %</td>
+                <td>{{ m.skeletal_muscle_mass_kg|default:"—" }} kg</td>
+                <td>
+                    {{ m.phase_angle_degrees|default:"—" }}°
+                    {% if m.phase_angle_percentile %}<div class="list-row-sub">{{ m.phase_angle_percentile }}. Perzentile</div>{% endif %}
+                </td>
+                <td>{{ m.water_ratio_percent|default:"—" }} %</td>
+                <td class="list-row-actions">
+                    <a href="{% url 'fitness:body-measurement-edit' pk=m.pk %}">Bearbeiten</a>
+                    <form method="post" action="{% url 'fitness:body-measurement-delete' pk=m.pk %}">
+                        {% csrf_token %}
+                        <button type="submit">Löschen</button>
+                    </form>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="8" class="list-row-sub">Noch keine Körperwerte erfasst.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

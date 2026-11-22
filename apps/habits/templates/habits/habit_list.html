@@ -3,8 +3,13 @@
 {% block title %}Habits — Fokus App{% endblock %}
 
 {% block content %}
-<h1>Habits</h1>
-<p><a href="{% url 'habits:add' %}" role="button">+ Neuer Habit</a> <small>(max. 5 aktive insgesamt)</small></p>
+<div class="page-header">
+    <h1>Habits</h1>
+    <div class="page-header-actions">
+        <small>max. 5 aktive insgesamt</small>
+        <a href="{% url 'habits:add' %}" role="button">+ Neuer Habit</a>
+    </div>
+</div>
 
 <div class="grid">
     <article>
@@ -30,35 +35,66 @@
 </div>
 
 <h3>Verwaltung</h3>
-<table>
-    <thead><tr><th>Name</th><th>Frequenz</th><th></th></tr></thead>
-    <tbody>
-        {% for entry in daily_habits %}
-        <tr>
-            <td>{{ entry.habit.name }}</td>
-            <td>Daily</td>
-            <td>
-                <a href="{% url 'habits:edit' pk=entry.habit.pk %}">Bearbeiten</a>
-                <form method="post" action="{% url 'habits:deactivate' pk=entry.habit.pk %}" style="display:inline;">
-                    {% csrf_token %}
-                    <button type="submit" class="secondary">Deaktivieren</button>
-                </form>
-            </td>
-        </tr>
-        {% endfor %}
-        {% for entry in weekly_habits %}
-        <tr>
-            <td>{{ entry.habit.name }}</td>
-            <td>Weekly</td>
-            <td>
-                <a href="{% url 'habits:edit' pk=entry.habit.pk %}">Bearbeiten</a>
-                <form method="post" action="{% url 'habits:deactivate' pk=entry.habit.pk %}" style="display:inline;">
-                    {% csrf_token %}
-                    <button type="submit" class="secondary">Deaktivieren</button>
-                </form>
-            </td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+<div class="list-card">
+    <div class="list-group" style="--accent: #2156c9;">
+        <button type="button" class="list-group-header">
+            <span class="list-group-dot"></span>
+            <span class="list-group-title">Daily</span>
+            <span class="list-group-count">{{ daily_habits|length }}</span>
+            <i class="bi bi-chevron-down list-group-chevron"></i>
+        </button>
+        <div class="list-group-body">
+            <table class="list-table">
+                <thead><tr><th></th><th>Name</th><th></th></tr></thead>
+                <tbody>
+                    {% for entry in daily_habits %}
+                    <tr>
+                        <td><span class="list-row-icon"><i class="bi bi-arrow-repeat"></i></span></td>
+                        <td><span class="list-row-title">{{ entry.habit.name }}</span></td>
+                        <td class="list-row-actions">
+                            <a href="{% url 'habits:edit' pk=entry.habit.pk %}">Bearbeiten</a>
+                            <form method="post" action="{% url 'habits:deactivate' pk=entry.habit.pk %}">
+                                {% csrf_token %}
+                                <button type="submit">Deaktivieren</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="3" class="list-row-sub">Keine Daily Habits angelegt.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="list-group" style="--accent: #8b5cf6;">
+        <button type="button" class="list-group-header">
+            <span class="list-group-dot"></span>
+            <span class="list-group-title">Weekly</span>
+            <span class="list-group-count">{{ weekly_habits|length }}</span>
+            <i class="bi bi-chevron-down list-group-chevron"></i>
+        </button>
+        <div class="list-group-body">
+            <table class="list-table">
+                <thead><tr><th></th><th>Name</th><th></th></tr></thead>
+                <tbody>
+                    {% for entry in weekly_habits %}
+                    <tr>
+                        <td><span class="list-row-icon"><i class="bi bi-calendar-week"></i></span></td>
+                        <td><span class="list-row-title">{{ entry.habit.name }}</span></td>
+                        <td class="list-row-actions">
+                            <a href="{% url 'habits:edit' pk=entry.habit.pk %}">Bearbeiten</a>
+                            <form method="post" action="{% url 'habits:deactivate' pk=entry.habit.pk %}">
+                                {% csrf_token %}
+                                <button type="submit">Deaktivieren</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="3" class="list-row-sub">Keine Weekly Habits angelegt.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
 {% endblock %}

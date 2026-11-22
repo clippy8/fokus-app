@@ -1,6 +1,7 @@
 from django.contrib import admin
 
 from .models import (
+    BodyMeasurement,
     Exercise,
     ExerciseCategory,
     ExerciseMuscleGroup,
@@ -43,6 +44,12 @@ class ExerciseAdmin(admin.ModelAdmin):
 class WorkoutSetAdmin(admin.ModelAdmin):
     list_display = ("user", "exercise", "day", "set_number", "reps", "weight_kg")
     list_filter = ("user", "exercise")
+
+
+@admin.register(BodyMeasurement)
+class BodyMeasurementAdmin(admin.ModelAdmin):
+    list_display = ("user", "date", "weight_kg", "body_fat_percent", "skeletal_muscle_mass_kg")
+    list_filter = ("user",)
 
 
 @admin.register(Recipe)
