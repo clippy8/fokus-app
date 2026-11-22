@@ -1,0 +1,33 @@
+<div id="projekt-{{ projekt.pk }}" class="projekt-row" style="--accent: {{ accent }};">
+    {% if projekt.status == "active" %}<span class="pill pill-info">Aktiv</span>
+    {% elif projekt.status == "completed" %}<span class="pill pill-success">Fertig</span>
+    {% elif projekt.status == "on_hold" %}<span class="pill pill-warning">Pausiert</span>
+    {% elif projekt.status == "abandoned" %}<span class="pill pill-danger">Verworfen</span>
+    {% else %}<span class="pill pill-neutral">Offen</span>
+    {% endif %}
+
+    <span class="projekt-row-title">
+        {{ projekt.title }}
+        {% if projekt.next_step %}<span class="projekt-row-next-step">{{ projekt.next_step }}</span>{% endif %}
+    </span>
+
+    <span id="projekt-focus-{{ projekt.id }}">
+        <label class="icon-btn" title="diese Woche im Fokus">
+            <input
+                type="checkbox"
+                {% if projekt.pk in focused_ids %}checked{% endif %}
+                hx-post="{% url 'goals:projekt-toggle-focus' pk=projekt.id %}"
+                hx-target="#projekt-focus-{{ projekt.id }}"
+                hx-swap="outerHTML"
+            >
+        </label>
+    </span>
+
+    <button
+        type="button"
+        class="icon-btn"
+        hx-get="{% url 'goals:projekt-edit' pk=projekt.pk %}"
+        hx-target="#projekt-{{ projekt.pk }}"
+        hx-swap="outerHTML"
+    ><i class="bi bi-pencil"></i></button>
+</div>

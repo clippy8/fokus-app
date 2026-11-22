@@ -1,0 +1,25 @@
+<ul id="meilenstein-{{ meilenstein.pk }}-projekte" class="projekt-rows" style="--accent: {{ accent }};">
+    {% for projekt in projekte %}
+        <li>{% include "goals/_projekt_row.html" with projekt=projekt accent=accent %}</li>
+    {% empty %}
+        <li class="dash-empty" style="padding: 0;">Noch keine Projekte.</li>
+    {% endfor %}
+
+    <li>
+        {% if projekt_add_form %}
+            {% include "goals/_projekt_form.html" with form=projekt_add_form projekt=None meilenstein=meilenstein accent=accent %}
+        {% else %}
+            <div class="goal-add-slot">
+                <button
+                    type="button"
+                    class="goal-add-slot-trigger is-small"
+                    hx-get="{% url 'goals:projekt-add' meilenstein_pk=meilenstein.pk %}"
+                    hx-target="#meilenstein-{{ meilenstein.pk }}-projekte"
+                    hx-swap="outerHTML"
+                >
+                    <i class="bi bi-plus-lg"></i> Projekt
+                </button>
+            </div>
+        {% endif %}
+    </li>
+</ul>

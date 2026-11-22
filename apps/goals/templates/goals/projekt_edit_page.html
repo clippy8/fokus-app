@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+
+{% block title %}Projekt bearbeiten — Fokus App{% endblock %}
+
+{% block content %}
+<div class="form-page">
+    <a href="{{ next }}" class="form-back"><i class="bi bi-arrow-left"></i> Zurück</a>
+    {% include "goals/_projekt_form.html" with meilenstein=projekt.meilenstein %}
+</div>
+{% endblock %}

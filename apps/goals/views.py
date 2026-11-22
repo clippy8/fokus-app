@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -11,39 +12,77 @@ from .forms import JahreszielForm, MeilensteinForm, ProjektCreateForm, ProjektFo
 from .models import Jahresziel, Meilenstein, ProjectWeekFocus, Projekt, Todo
 from .services import build_timeline_context
 
+ACCENTS = ["#f2994a", "#5ec8e0", "#8b5cf6"]
+
+
+def _is_htmx(request):
+    return request.headers.get("HX-Request") == "true"
+
+
+def _focused_ids(user):
+    iso_year, iso_week, _ = timezone.localdate().isocalendar()
+    return set(
+        ProjectWeekFocus.objects.filter(
+            iso_year=iso_year, iso_week=iso_week, projekt__meilenstein__jahresziel__user=user
+        ).values_list("projekt_id", flat=True)
+    )
+
+
+def _active_jahresziel_ids(user):
+    return list(
+        Jahresziel.objects.filter(user=user, archived=False).order_by("end_date", "order", "id").values_list(
+            "pk", flat=True
+        )
+    )
+
+
+def _accent_for(jahresziel):
+    ids = _active_jahresziel_ids(jahresziel.user)
+    try:
+        index = ids.index(jahresziel.pk)
+    except ValueError:
+        index = 0
+    return ACCENTS[index % len(ACCENTS)]
+
+
+def _meilenstein_step(meilenstein):
+    ids = list(meilenstein.jahresziel.meilensteine.values_list("pk", flat=True))
+    try:
+        return ids.index(meilenstein.pk) + 1
+    except ValueError:
+        return 1
+
 
 @login_required
-def jahresziel_list(request):
+def goals_overview(request):
     jahresziele = (
         Jahresziel.objects.filter(user=request.user, archived=False)
         .prefetch_related("meilensteine__projekte")
     )
-    iso_year, iso_week, _ = timezone.localdate().isocalendar()
-    focused_ids = set(
-        ProjectWeekFocus.objects.filter(
-            iso_year=iso_year, iso_week=iso_week, projekt__meilenstein__jahresziel__user=request.user
-        ).values_list("projekt_id", flat=True)
-    )
-    context = {"jahresziele": jahresziele, "focused_ids": focused_ids}
-    return render(request, "goals/jahresziel_list.html", context)
+    context = {"jahresziele": jahresziele, "focused_ids": _focused_ids(request.user)}
+    return render(request, "goals/goals_overview.html", context)
 
 
 @login_required
-def meilenstein_list(request):
-    meilensteine = (
-        Meilenstein.objects.filter(jahresziel__user=request.user, jahresziel__archived=False)
-        .select_related("jahresziel")
-        .prefetch_related("projekte")
-        .order_by("jahresziel__title", "deadline", "order", "id")
+def jahresziele_list(request):
+    jahresziele = (
+        Jahresziel.objects.filter(user=request.user, archived=False)
+        .prefetch_related("meilensteine__projekte")
     )
-    iso_year, iso_week, _ = timezone.localdate().isocalendar()
-    focused_ids = set(
-        ProjectWeekFocus.objects.filter(
-            iso_year=iso_year, iso_week=iso_week, projekt__meilenstein__jahresziel__user=request.user
-        ).values_list("projekt_id", flat=True)
-    )
-    context = {"meilensteine": meilensteine, "focused_ids": focused_ids}
-    return render(request, "goals/meilenstein_list.html", context)
+    context = {"jahresziele": jahresziele, "focused_ids": _focused_ids(request.user)}
+    return render(request, "goals/_jahresziele_list.html", context)
+
+
+@login_required
+def jahresziel_card(request, pk):
+    ziel = get_object_or_404(Jahresziel, pk=pk, user=request.user)
+    context = {
+        "ziel": ziel,
+        "accent": _accent_for(ziel),
+        "meilensteine": ziel.meilensteine.prefetch_related("projekte"),
+        "focused_ids": _focused_ids(request.user),
+    }
+    return render(request, "goals/_jahresziel_card.html", context)
 
 
 @login_required
@@ -56,15 +95,32 @@ def jahresziel_add(request):
             except ValidationError as exc:
                 form.add_error(None, exc)
             else:
+                if _is_htmx(request):
+                    return jahresziele_list(request)
                 return redirect("goals:list")
     else:
+        if not _is_htmx(request):
+            return redirect("goals:list")
         form = JahreszielForm()
-    return render(request, "goals/jahresziel_form.html", {"form": form})
+
+    jahresziele = (
+        Jahresziel.objects.filter(user=request.user, archived=False)
+        .prefetch_related("meilensteine__projekte")
+    )
+    context = {
+        "jahresziele": jahresziele,
+        "focused_ids": _focused_ids(request.user),
+        "jahresziel_add_form": form,
+    }
+    return render(request, "goals/_jahresziele_list.html", context)
 
 
 @login_required
 def jahresziel_edit(request, pk):
     ziel = get_object_or_404(Jahresziel, pk=pk, user=request.user)
+    next_url = request.POST.get("next") or request.GET.get("next") or reverse("goals:list")
+    htmx = _is_htmx(request)
+
     if request.method == "POST":
         form = JahreszielForm(request.POST, instance=ziel)
         if form.is_valid():
@@ -73,10 +129,19 @@ def jahresziel_edit(request, pk):
             except ValidationError as exc:
                 form.add_error(None, exc)
             else:
-                return redirect("goals:list")
+                if htmx:
+                    return jahresziel_card(request, pk)
+                return redirect(next_url)
     else:
         form = JahreszielForm(instance=ziel)
-    return render(request, "goals/jahresziel_form.html", {"form": form, "ziel": ziel})
+
+    if htmx:
+        return render(request, "goals/_jahresziel_form.html", {"form": form, "ziel": ziel, "accent": _accent_for(ziel)})
+    return render(
+        request,
+        "goals/jahresziel_edit_page.html",
+        {"form": form, "ziel": ziel, "accent": _accent_for(ziel), "next": next_url},
+    )
 
 
 @require_POST
@@ -89,8 +154,34 @@ def jahresziel_archive(request, pk):
 
 
 @login_required
+def meilensteine_row(request, jahresziel_pk):
+    ziel = get_object_or_404(Jahresziel, pk=jahresziel_pk, user=request.user)
+    context = {
+        "ziel": ziel,
+        "accent": _accent_for(ziel),
+        "meilensteine": ziel.meilensteine.prefetch_related("projekte"),
+        "focused_ids": _focused_ids(request.user),
+    }
+    return render(request, "goals/_meilensteine_row.html", context)
+
+
+@login_required
+def meilenstein_card(request, pk):
+    meilenstein = get_object_or_404(Meilenstein, pk=pk, jahresziel__user=request.user)
+    context = {
+        "meilenstein": meilenstein,
+        "accent": _accent_for(meilenstein.jahresziel),
+        "step": _meilenstein_step(meilenstein),
+        "projekte": meilenstein.projekte.all(),
+        "focused_ids": _focused_ids(request.user),
+    }
+    return render(request, "goals/_meilenstein_card.html", context)
+
+
+@login_required
 def meilenstein_add(request, jahresziel_pk):
     ziel = get_object_or_404(Jahresziel, pk=jahresziel_pk, user=request.user)
+
     if request.method == "POST":
         form = MeilensteinForm(request.POST, instance=Meilenstein(jahresziel=ziel))
         if form.is_valid():
@@ -99,36 +190,103 @@ def meilenstein_add(request, jahresziel_pk):
             except ValidationError as exc:
                 form.add_error(None, exc)
             else:
+                if _is_htmx(request):
+                    return meilensteine_row(request, jahresziel_pk)
                 return redirect("goals:list")
     else:
+        if not _is_htmx(request):
+            return redirect("goals:list")
         form = MeilensteinForm()
-    return render(request, "goals/meilenstein_form.html", {"form": form, "ziel": ziel})
+
+    context = {
+        "ziel": ziel,
+        "accent": _accent_for(ziel),
+        "meilensteine": ziel.meilensteine.prefetch_related("projekte"),
+        "focused_ids": _focused_ids(request.user),
+        "meilenstein_add_form": form,
+    }
+    return render(request, "goals/_meilensteine_row.html", context)
 
 
 @login_required
 def meilenstein_edit(request, pk):
     meilenstein = get_object_or_404(Meilenstein, pk=pk, jahresziel__user=request.user)
+    next_url = request.POST.get("next") or request.GET.get("next") or reverse("goals:list")
+    htmx = _is_htmx(request)
+
     if request.method == "POST":
         form = MeilensteinForm(request.POST, instance=meilenstein)
         if form.is_valid():
-            form.save()
-            return redirect("goals:list")
+            try:
+                form.save()
+            except ValidationError as exc:
+                form.add_error(None, exc)
+            else:
+                if htmx:
+                    return meilenstein_card(request, pk)
+                return redirect(next_url)
     else:
         form = MeilensteinForm(instance=meilenstein)
-    return render(request, "goals/meilenstein_form.html", {"form": form, "ziel": meilenstein.jahresziel})
+
+    accent = _accent_for(meilenstein.jahresziel)
+    if htmx:
+        return render(
+            request, "goals/_meilenstein_form.html", {"form": form, "meilenstein": meilenstein, "accent": accent}
+        )
+    return render(
+        request,
+        "goals/meilenstein_edit_page.html",
+        {"form": form, "meilenstein": meilenstein, "accent": accent, "next": next_url},
+    )
+
+
+@login_required
+def projekte_list(request, meilenstein_pk):
+    meilenstein = get_object_or_404(Meilenstein, pk=meilenstein_pk, jahresziel__user=request.user)
+    context = {
+        "meilenstein": meilenstein,
+        "accent": _accent_for(meilenstein.jahresziel),
+        "projekte": meilenstein.projekte.all(),
+        "focused_ids": _focused_ids(request.user),
+    }
+    return render(request, "goals/_projekte_list.html", context)
+
+
+@login_required
+def projekt_row(request, pk):
+    projekt = get_object_or_404(Projekt, pk=pk, meilenstein__jahresziel__user=request.user)
+    context = {
+        "projekt": projekt,
+        "accent": _accent_for(projekt.meilenstein.jahresziel),
+        "focused_ids": _focused_ids(request.user),
+    }
+    return render(request, "goals/_projekt_row.html", context)
 
 
 @login_required
 def projekt_add(request, meilenstein_pk):
     meilenstein = get_object_or_404(Meilenstein, pk=meilenstein_pk, jahresziel__user=request.user)
+
     if request.method == "POST":
         form = ProjektForm(request.POST, instance=Projekt(meilenstein=meilenstein))
         if form.is_valid():
             form.save()
+            if _is_htmx(request):
+                return projekte_list(request, meilenstein_pk)
             return redirect("goals:list")
     else:
+        if not _is_htmx(request):
+            return redirect("goals:list")
         form = ProjektForm()
-    return render(request, "goals/projekt_form.html", {"form": form, "meilenstein": meilenstein})
+
+    context = {
+        "meilenstein": meilenstein,
+        "accent": _accent_for(meilenstein.jahresziel),
+        "projekte": meilenstein.projekte.all(),
+        "focused_ids": _focused_ids(request.user),
+        "projekt_add_form": form,
+    }
+    return render(request, "goals/_projekte_list.html", context)
 
 
 @login_required
@@ -149,14 +307,25 @@ def projekt_create(request):
 @login_required
 def projekt_edit(request, pk):
     projekt = get_object_or_404(Projekt, pk=pk, meilenstein__jahresziel__user=request.user)
+    next_url = request.POST.get("next") or request.GET.get("next") or reverse("goals:list")
+    htmx = _is_htmx(request)
+
     if request.method == "POST":
         form = ProjektForm(request.POST, instance=projekt)
         if form.is_valid():
             form.save()
-            return redirect("goals:list")
+            if htmx:
+                return projekt_row(request, pk)
+            return redirect(next_url)
     else:
         form = ProjektForm(instance=projekt)
-    return render(request, "goals/projekt_form.html", {"form": form, "meilenstein": projekt.meilenstein})
+
+    accent = _accent_for(projekt.meilenstein.jahresziel)
+    if htmx:
+        return render(request, "goals/_projekt_form.html", {"form": form, "projekt": projekt, "accent": accent})
+    return render(
+        request, "goals/projekt_edit_page.html", {"form": form, "projekt": projekt, "accent": accent, "next": next_url}
+    )
 
 
 @require_POST

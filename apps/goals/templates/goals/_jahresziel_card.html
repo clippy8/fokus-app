@@ -1,0 +1,37 @@
+<div id="jahresziel-{{ ziel.pk }}" class="goal-card" style="--accent: {{ accent }};">
+    <div class="goal-card-header">
+        <div>
+            <h2 class="goal-card-title">
+                <span class="goal-card-dot"></span>
+                {{ ziel.title }}
+                {% if ziel.status == "achieved" %}<span class="pill pill-success">Erreicht</span>
+                {% elif ziel.status == "on_track" %}<span class="pill pill-info">On Track</span>
+                {% elif ziel.status == "at_risk" %}<span class="pill pill-danger">At Risk</span>
+                {% else %}<span class="pill pill-warning">Off Track</span>
+                {% endif %}
+            </h2>
+            {% if ziel.description %}<p class="goal-card-sub">{{ ziel.description }}</p>{% endif %}
+        </div>
+        <div class="goal-card-actions">
+            <button
+                type="button"
+                class="icon-btn"
+                hx-get="{% url 'goals:jahresziel-edit' pk=ziel.pk %}"
+                hx-target="#jahresziel-{{ ziel.pk }}"
+                hx-swap="outerHTML"
+            ><i class="bi bi-pencil"></i> Bearbeiten</button>
+            <form method="post" action="{% url 'goals:jahresziel-archive' pk=ziel.pk %}">
+                {% csrf_token %}
+                <button type="submit"><i class="bi bi-archive"></i> Archivieren</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="progress-bar"><span style="width: {{ ziel.progress_percent }}%;"></span></div>
+    <div class="goal-stats">
+        <span>Fortschritt: {{ ziel.progress_percent }}% ({{ ziel.current_value }} / {{ ziel.target_value }})</span>
+        <span>Zeit: {{ ziel.time_percent }}% ({{ ziel.start_date|date:"d.m.Y" }}–{{ ziel.end_date|date:"d.m.Y" }})</span>
+    </div>
+
+    {% include "goals/_meilensteine_row.html" with ziel=ziel accent=accent meilensteine=ziel.meilensteine.all %}
+</div>

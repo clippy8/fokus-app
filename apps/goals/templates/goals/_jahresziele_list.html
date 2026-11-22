@@ -1,0 +1,28 @@
+<div id="jahresziele-list">
+    {% for ziel in jahresziele %}
+        {% cycle "#f2994a" "#5ec8e0" "#8b5cf6" as goal_accent silent %}
+        {% include "goals/_jahresziel_card.html" with ziel=ziel accent=goal_accent %}
+    {% empty %}
+        <p class="dash-empty">Noch keine Jahresziele definiert.</p>
+    {% endfor %}
+
+    {% if jahresziele|length < 3 %}
+        {% if jahresziel_add_form %}
+            <div style="margin-top: 1.5rem;">
+                {% include "goals/_jahresziel_form.html" with form=jahresziel_add_form ziel=None accent="#9ca3af" %}
+            </div>
+        {% else %}
+            <div class="goal-add-slot" style="margin-top: 1.5rem;">
+                <button
+                    type="button"
+                    class="goal-add-slot-trigger"
+                    hx-get="{% url 'goals:jahresziel-add' %}"
+                    hx-target="#jahresziele-list"
+                    hx-swap="outerHTML"
+                >
+                    <i class="bi bi-plus-lg"></i> Neues Jahresziel <small>(max. 3 aktive)</small>
+                </button>
+            </div>
+        {% endif %}
+    {% endif %}
+</div>

@@ -1,0 +1,32 @@
+<div id="meilenstein-{{ meilenstein.pk }}" class="meilenstein-col" style="--accent: {{ accent }};">
+    <div class="meilenstein-col-header">
+        <div>
+            <div class="meilenstein-col-title">
+                <span class="meilenstein-step-badge">{{ step }}</span>
+                {{ meilenstein.title }}
+            </div>
+            <div class="meilenstein-col-sub">
+                bis {{ meilenstein.deadline|date:"d.m.Y" }}
+                {% if meilenstein.status == "on_track" %}<span class="pill pill-info">On Track</span>
+                {% elif meilenstein.status == "at_risk" %}<span class="pill pill-danger">At Risk</span>
+                {% elif meilenstein.status == "off_track" %}<span class="pill pill-warning">Off Track</span>
+                {% else %}<span class="pill pill-neutral">Nicht begonnen</span>
+                {% endif %}
+            </div>
+        </div>
+        <button
+            type="button"
+            class="icon-btn"
+            hx-get="{% url 'goals:meilenstein-edit' pk=meilenstein.pk %}"
+            hx-target="#meilenstein-{{ meilenstein.pk }}"
+            hx-swap="outerHTML"
+        ><i class="bi bi-pencil"></i></button>
+    </div>
+
+    <div class="progress-bar"><span style="width: {{ meilenstein.progress_percent }}%;"></span></div>
+    <div class="goal-stats">
+        <span>{{ meilenstein.progress_percent }}% ({{ meilenstein.current_value }} / {{ meilenstein.target_value }})</span>
+    </div>
+
+    {% include "goals/_projekte_list.html" with meilenstein=meilenstein accent=accent projekte=projekte %}
+</div>

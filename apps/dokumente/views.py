@@ -10,7 +10,7 @@ from django.views.decorators.http import require_POST
 
 from apps.goals.models import Meilenstein, Projekt
 
-from .forms import DokumentForm, NotizConvertForm, NotizeintragForm, NotizRetypeForm
+from .forms import DokumentForm, NotizConvertForm, NotizeintragForm
 from .models import Dokument, Genre, Notizeintrag
 
 TYPE_META = {
@@ -84,11 +84,12 @@ def dokument_list(request):
 
 @login_required
 def dokument_add(request):
+    next_url = request.POST.get("next") or request.GET.get("next") or reverse("dokumente:list")
     if request.method == "POST":
         form = DokumentForm(request.POST, request.FILES, instance=Dokument(user=request.user), user=request.user)
         if form.is_valid():
             form.save()
-            return redirect("dokumente:list")
+            return redirect(next_url)
     else:
         initial = {}
         preselected_type = request.GET.get("type")
@@ -97,18 +98,19 @@ def dokument_add(request):
         form = DokumentForm(user=request.user, initial=initial)
     genres = Genre.objects.filter(user=request.user)
     form_type_meta = TYPE_META.get(form["type"].value(), DEFAULT_TYPE_META)
-    context = {"form": form, "genres": genres, "form_type_meta": form_type_meta}
+    context = {"form": form, "genres": genres, "form_type_meta": form_type_meta, "next": next_url}
     return render(request, "dokumente/dokument_form.html", context)
 
 
 @login_required
 def dokument_edit(request, pk):
     dokument = get_object_or_404(Dokument, pk=pk, user=request.user)
+    next_url = request.POST.get("next") or request.GET.get("next") or reverse("dokumente:list")
     if request.method == "POST":
         form = DokumentForm(request.POST, request.FILES, instance=dokument, user=request.user)
         if form.is_valid():
             form.save()
-            return redirect("dokumente:list")
+            return redirect(next_url)
     else:
         form = DokumentForm(instance=dokument, user=request.user)
     genres = Genre.objects.filter(user=request.user)
@@ -119,6 +121,7 @@ def dokument_edit(request, pk):
         "notizeintraege": dokument.notizeintraege.all(),
         "notizeintrag_form": NotizeintragForm(),
         "form_type_meta": TYPE_META.get(form["type"].value(), DEFAULT_TYPE_META),
+        "next": next_url,
     }
     return render(request, "dokumente/dokument_form.html", context)
 
@@ -207,21 +210,3 @@ def notiz_convert(request, pk):
     )
 
 
-@login_required
-def notiz_retype(request, pk):
-    dokument = get_object_or_404(Dokument, pk=pk, user=request.user, type=Dokument.NOTIZ)
-    next_url = request.POST.get("next") or request.GET.get("next") or reverse("dokumente:list")
-
-    if request.method == "POST":
-        form = NotizRetypeForm(request.POST, request.FILES, instance=dokument, user=request.user)
-        if form.is_valid():
-            form.save()
-            return redirect(request.POST.get("next") or reverse("dokumente:list"))
-    else:
-        form = NotizRetypeForm(instance=dokument, user=request.user)
-    genres = Genre.objects.filter(user=request.user)
-    return render(
-        request,
-        "dokumente/notiz_retype.html",
-        {"form": form, "dokument": dokument, "genres": genres, "next": next_url},
-    )

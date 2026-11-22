@@ -1,0 +1,79 @@
+<div id="jahresziel-{% if ziel %}{{ ziel.pk }}{% else %}add{% endif %}" class="goal-card goal-inline-form" style="--accent: {{ accent }};">
+    <form
+        method="post"
+        {% if ziel %}
+            hx-post="{% url 'goals:jahresziel-edit' pk=ziel.pk %}"
+            hx-target="#jahresziel-{{ ziel.pk }}"
+        {% else %}
+            hx-post="{% url 'goals:jahresziel-add' %}"
+            hx-target="#jahresziele-list"
+        {% endif %}
+        hx-swap="outerHTML"
+    >
+        {% csrf_token %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        {% if form.non_field_errors %}<div class="form-field-error" style="margin-bottom: 1rem;">{{ form.non_field_errors|join:", " }}</div>{% endif %}
+
+        <div class="form-field">
+            {{ form.title }}
+            {% if form.title.errors %}<div class="form-field-error">{{ form.title.errors|join:", " }}</div>{% endif %}
+        </div>
+
+        <div class="form-field" style="margin-top: 0.9rem;">
+            <label for="{{ form.description.id_for_label }}">Beschreibung</label>
+            {{ form.description }}
+            {% if form.description.errors %}<div class="form-field-error">{{ form.description.errors|join:", " }}</div>{% endif %}
+        </div>
+
+        <div class="form-grid" style="margin-top: 0.9rem;">
+            <div class="form-field">
+                <label for="{{ form.start_date.id_for_label }}">Von</label>
+                {{ form.start_date }}
+                {% if form.start_date.errors %}<div class="form-field-error">{{ form.start_date.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="form-field">
+                <label for="{{ form.end_date.id_for_label }}">Bis</label>
+                {{ form.end_date }}
+                {% if form.end_date.errors %}<div class="form-field-error">{{ form.end_date.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="form-field">
+                <label for="{{ form.status.id_for_label }}">Status</label>
+                {{ form.status }}
+            </div>
+        </div>
+
+        <div class="form-grid" style="margin-top: 0.9rem;">
+            <div class="form-field">
+                <label for="{{ form.start_value.id_for_label }}">Start</label>
+                {{ form.start_value }}
+                {% if form.start_value.errors %}<div class="form-field-error">{{ form.start_value.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="form-field">
+                <label for="{{ form.current_value.id_for_label }}">Stand</label>
+                {{ form.current_value }}
+                {% if form.current_value.errors %}<div class="form-field-error">{{ form.current_value.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="form-field">
+                <label for="{{ form.target_value.id_for_label }}">Ziel</label>
+                {{ form.target_value }}
+                {% if form.target_value.errors %}<div class="form-field-error">{{ form.target_value.errors|join:", " }}</div>{% endif %}
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit">Speichern</button>
+            <button
+                type="button"
+                class="icon-btn"
+                {% if ziel %}
+                    hx-get="{% url 'goals:jahresziel-card' pk=ziel.pk %}"
+                    hx-target="#jahresziel-{{ ziel.pk }}"
+                {% else %}
+                    hx-get="{% url 'goals:jahresziele-list' %}"
+                    hx-target="#jahresziele-list"
+                {% endif %}
+                hx-swap="outerHTML"
+            >Abbrechen</button>
+        </div>
+    </form>
+</div>

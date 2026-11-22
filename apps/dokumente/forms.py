@@ -42,12 +42,6 @@ class DokumentForm(forms.ModelForm):
         return dokument
 
 
-class NotizRetypeForm(DokumentForm):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["type"].choices = [c for c in Dokument.TYPE_CHOICES if c[0] != Dokument.NOTIZ]
-
-
 class NotizeintragForm(forms.ModelForm):
     class Meta:
         model = Notizeintrag

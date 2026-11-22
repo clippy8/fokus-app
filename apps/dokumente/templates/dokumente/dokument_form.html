@@ -13,6 +13,7 @@
 
         <form method="post" enctype="multipart/form-data">
             {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
 
             <div class="form-title-row">
                 <span class="form-title-icon" id="form-type-bubble" style="--accent: {{ form_type_meta.color }};">
@@ -77,14 +78,16 @@
                         {% if dokument.image %}
                             <img src="{{ dokument.image.url }}" alt="" class="form-image-preview">
                         {% endif %}
-                        {{ form.image }}
+                        <div class="form-image-input">
+                            {{ form.image }}
+                        </div>
                     </div>
                 </div>
             </div>
 
             <div class="form-actions">
                 <button type="submit">Speichern</button>
-                <a href="{% url 'dokumente:list' %}" role="button" class="secondary">Abbrechen</a>
+                <a href="{{ next }}" role="button" class="secondary">Abbrechen</a>
             </div>
         </form>
     </div>

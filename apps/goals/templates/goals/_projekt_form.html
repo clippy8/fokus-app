@@ -1,0 +1,71 @@
+<div
+    id="projekt-{% if projekt %}{{ projekt.pk }}{% else %}add-{{ meilenstein.pk }}{% endif %}"
+    class="projekt-row is-editing"
+    style="--accent: {{ accent }};"
+>
+    <form
+        method="post"
+        {% if projekt %}
+            hx-post="{% url 'goals:projekt-edit' pk=projekt.pk %}"
+            hx-target="#projekt-{{ projekt.pk }}"
+        {% else %}
+            hx-post="{% url 'goals:projekt-add' meilenstein_pk=meilenstein.pk %}"
+            hx-target="#meilenstein-{{ meilenstein.pk }}-projekte"
+        {% endif %}
+        hx-swap="outerHTML"
+    >
+        {% csrf_token %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        {% if form.non_field_errors %}<div class="form-field-error" style="margin-bottom: 0.6rem;">{{ form.non_field_errors|join:", " }}</div>{% endif %}
+
+        <div class="form-field">
+            {{ form.title }}
+            {% if form.title.errors %}<div class="form-field-error">{{ form.title.errors|join:", " }}</div>{% endif %}
+        </div>
+
+        <div class="form-field" style="margin-top: 0.6rem;">
+            <label for="{{ form.next_step.id_for_label }}">Nächste Aktion</label>
+            {{ form.next_step }}
+            {% if form.next_step.errors %}<div class="form-field-error">{{ form.next_step.errors|join:", " }}</div>{% endif %}
+        </div>
+
+        <div class="form-field" style="margin-top: 0.6rem;">
+            <label for="{{ form.description.id_for_label }}">Beschreibung</label>
+            {{ form.description }}
+            {% if form.description.errors %}<div class="form-field-error">{{ form.description.errors|join:", " }}</div>{% endif %}
+        </div>
+
+        <div class="form-grid" style="margin-top: 0.6rem;">
+            <div class="form-field">
+                <label for="{{ form.start_date.id_for_label }}">Von</label>
+                {{ form.start_date }}
+                {% if form.start_date.errors %}<div class="form-field-error">{{ form.start_date.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="form-field">
+                <label for="{{ form.end_date.id_for_label }}">Bis</label>
+                {{ form.end_date }}
+                {% if form.end_date.errors %}<div class="form-field-error">{{ form.end_date.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="form-field">
+                <label for="{{ form.status.id_for_label }}">Status</label>
+                {{ form.status }}
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit">Speichern</button>
+            <button
+                type="button"
+                class="icon-btn"
+                {% if projekt %}
+                    hx-get="{% url 'goals:projekt-row' pk=projekt.pk %}"
+                    hx-target="#projekt-{{ projekt.pk }}"
+                {% else %}
+                    hx-get="{% url 'goals:projekte-list' meilenstein_pk=meilenstein.pk %}"
+                    hx-target="#meilenstein-{{ meilenstein.pk }}-projekte"
+                {% endif %}
+                hx-swap="outerHTML"
+            >Abbrechen</button>
+        </div>
+    </form>
+</div>

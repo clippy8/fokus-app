@@ -1,0 +1,23 @@
+<div id="jahresziel-{{ ziel.pk }}-meilensteine" class="meilensteine-grid" style="--accent: {{ accent }};">
+    {% for meilenstein in meilensteine %}
+        {% include "goals/_meilenstein_card.html" with meilenstein=meilenstein accent=accent projekte=meilenstein.projekte.all step=forloop.counter %}
+    {% endfor %}
+
+    {% if meilensteine|length < 3 %}
+        {% if meilenstein_add_form %}
+            {% include "goals/_meilenstein_form.html" with form=meilenstein_add_form meilenstein=None ziel=ziel accent=accent %}
+        {% else %}
+            <div class="goal-add-slot">
+                <button
+                    type="button"
+                    class="goal-add-slot-trigger"
+                    hx-get="{% url 'goals:meilenstein-add' jahresziel_pk=ziel.pk %}"
+                    hx-target="#jahresziel-{{ ziel.pk }}-meilensteine"
+                    hx-swap="outerHTML"
+                >
+                    <i class="bi bi-plus-lg"></i> Meilenstein <small>(max. 3)</small>
+                </button>
+            </div>
+        {% endif %}
+    {% endif %}
+</div>

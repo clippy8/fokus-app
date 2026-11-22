@@ -1,5 +1,5 @@
 <span id="projekt-focus-{{ projekt.id }}">
-    <label>
+    <label class="icon-btn" title="diese Woche im Fokus">
         <input
             type="checkbox"
             {% if focused %}checked{% endif %}
@@ -7,6 +7,5 @@
             hx-target="#projekt-focus-{{ projekt.id }}"
             hx-swap="outerHTML"
         >
-        diese Woche im Fokus
     </label>
 </span>
