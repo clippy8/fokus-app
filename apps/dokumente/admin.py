@@ -11,8 +11,8 @@ class DokumentAdmin(admin.ModelAdmin):
 
 @admin.register(Genre)
 class GenreAdmin(admin.ModelAdmin):
-    list_display = ("user", "name")
-    list_filter = ("user",)
+    list_display = ("user", "type", "name")
+    list_filter = ("user", "type")
 
 
 @admin.register(Notizeintrag)

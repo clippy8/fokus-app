@@ -1,8 +1,10 @@
 from django import forms
 
-from apps.goals.models import Meilenstein
-
 from .models import Dokument, Genre, Notizeintrag
+
+
+class DokumentImageInput(forms.ClearableFileInput):
+    template_name = "dokumente/widgets/dokument_image_input.html"
 
 
 class DokumentForm(forms.ModelForm):
@@ -11,14 +13,39 @@ class DokumentForm(forms.ModelForm):
         required=False,
         label="Genre",
         widget=forms.TextInput(
-            attrs={"list": "genre-options", "autocomplete": "off", "placeholder": "z. B. Fantasy"}
+            attrs={"autocomplete": "off", "placeholder": "z. B. Fantasy", "class": "genre-combobox-input"}
         ),
     )
-    field_order = ["type", "title", "genre", "status", "favorite", "rating", "comment", "url", "image"]
+    field_order = [
+        "type",
+        "title",
+        "genre",
+        "status",
+        "favorite",
+        "archiviert",
+        "calories_kcal_per_100g",
+        "protein_g_per_100g",
+        "rating",
+        "comment",
+        "url",
+        "image",
+    ]
 
     class Meta:
         model = Dokument
-        fields = ["type", "title", "status", "favorite", "rating", "comment", "url", "image"]
+        fields = [
+            "type",
+            "title",
+            "status",
+            "favorite",
+            "archiviert",
+            "calories_kcal_per_100g",
+            "protein_g_per_100g",
+            "rating",
+            "comment",
+            "url",
+            "image",
+        ]
         widgets = {
             "title": forms.TextInput(
                 attrs={"placeholder": "Neues Dokument", "autofocus": True, "class": "form-title-input"}
@@ -26,6 +53,9 @@ class DokumentForm(forms.ModelForm):
             "rating": forms.NumberInput(attrs={"min": 1, "max": 5}),
             "comment": forms.Textarea(attrs={"rows": 4}),
             "url": forms.URLInput(attrs={"placeholder": "https://..."}),
+            "calories_kcal_per_100g": forms.NumberInput(attrs={"min": 0}),
+            "protein_g_per_100g": forms.NumberInput(attrs={"min": 0, "step": "0.1"}),
+            "image": DokumentImageInput(),
         }
 
     def __init__(self, *args, user=None, **kwargs):
@@ -36,7 +66,7 @@ class DokumentForm(forms.ModelForm):
 
     def save(self, commit=True):
         dokument = super().save(commit=False)
-        dokument.genre = Genre.get_or_create_by_name(self.user, self.cleaned_data.get("genre"))
+        dokument.genre = Genre.get_or_create_by_name(self.user, dokument.type, self.cleaned_data.get("genre"))
         if commit:
             dokument.save()
         return dokument
@@ -50,16 +80,3 @@ class NotizeintragForm(forms.ModelForm):
             "text": forms.Textarea(attrs={"rows": 3, "placeholder": "Neue Notiz..."}),
         }
         labels = {"text": ""}
-
-
-class NotizConvertForm(forms.Form):
-    meilenstein = forms.ModelChoiceField(queryset=Meilenstein.objects.none(), label="Meilenstein")
-    title = forms.CharField(max_length=255, label="Titel")
-    description = forms.CharField(widget=forms.Textarea(attrs={"rows": 3}), label="Beschreibung", required=False)
-    next_step = forms.CharField(max_length=255, label="Nächste Aktion", required=False)
-
-    def __init__(self, *args, user=None, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["meilenstein"].queryset = Meilenstein.objects.filter(
-            jahresziel__user=user, jahresziel__archived=False
-        )

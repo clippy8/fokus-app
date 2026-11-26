@@ -5,24 +5,169 @@
 {% block content %}
 <h1>Fitness</h1>
 
-<div class="grid">
-    <article>
-        <h3>Training</h3>
-        <p>Heutiges Training eintragen und frühere Sätze pro Übung vergleichen.</p>
-        <a href="{% url 'fitness:workout-day' date=today %}" role="button">Training heute</a>
-        <a href="{% url 'fitness:exercise-list' %}" role="button" class="secondary">Übungen verwalten</a>
-    </article>
-    <article>
-        <h3>Ernährung</h3>
-        <p>Kalorien und Proteine tracken, optional mit Rezept verknüpft.</p>
-        <a href="{% url 'fitness:food-day' date=today %}" role="button">Essen heute</a>
-        <a href="{% url 'fitness:recipe-list' %}" role="button" class="secondary">Rezepte verwalten</a>
-    </article>
-    <article>
-        <h3>Körperwerte</h3>
-        <p>Gewicht, Körperfett, Muskelmasse und weitere Körperanalyse-Werte im Verlauf tracken.</p>
-        <a href="{% url 'fitness:body-measurement-add' %}" role="button">Neue Messung</a>
-        <a href="{% url 'fitness:body-measurement-list' %}" role="button" class="secondary">Verlauf ansehen</a>
-    </article>
+<div class="grid" style="margin-bottom: 1.5rem;">
+    <div class="dash-card" style="margin-bottom: 0;">
+        <div class="dash-card-header" style="--accent: #178a4c;">
+            <span class="dash-card-icon"><i class="bi bi-activity"></i></span>
+            <h3>Training</h3>
+        </div>
+        <p class="list-row-sub">Heutiges Training eintragen und frühere Sätze pro Übung vergleichen.</p>
+        <div class="page-header-actions" style="margin-top: 0.75rem;">
+            <a href="{% url 'fitness:workout-day' date=today %}" role="button">Training heute</a>
+            <a href="{% url 'fitness:exercise-list' %}" role="button" class="secondary">Übungen verwalten</a>
+        </div>
+    </div>
+    <div class="dash-card" style="margin-bottom: 0;">
+        <div class="dash-card-header" style="--accent: #ea8a2c;">
+            <span class="dash-card-icon"><i class="bi bi-egg-fried"></i></span>
+            <h3>Ernährung</h3>
+        </div>
+        <p class="list-row-sub">Kalorien und Proteine tracken, optional mit Rezept verknüpft.</p>
+        <div class="page-header-actions" style="margin-top: 0.75rem;">
+            <a href="{% url 'fitness:food-day' date=today %}" role="button">Essen heute</a>
+            <a href="{% url 'dokumente:list' %}?type=rezept" role="button" class="secondary">Rezepte verwalten</a>
+        </div>
+    </div>
+    <div class="dash-card" style="margin-bottom: 0;">
+        <div class="dash-card-header" style="--accent: #2156c9;">
+            <span class="dash-card-icon"><i class="bi bi-rulers"></i></span>
+            <h3>Körperwerte</h3>
+        </div>
+        <p class="list-row-sub">Gewicht, Körperfett, Muskelmasse und weitere Körperanalyse-Werte im Verlauf tracken.</p>
+        <div class="page-header-actions" style="margin-top: 0.75rem;">
+            <a href="{% url 'fitness:weight-entry-add' %}" role="button">Gewicht eintragen</a>
+            <a href="{% url 'fitness:body-measurement-add' %}" role="button" class="secondary">Neue Messung</a>
+        </div>
+    </div>
 </div>
+
+<div class="dash-card">
+    <div class="dash-card-header" style="--accent: #178a4c;">
+        <span class="dash-card-icon"><i class="bi bi-activity"></i></span>
+        <h3>Fitness Tracker</h3>
+        <span class="dash-card-action">{{ week_start|date:"d.m." }}–{{ week_end|date:"d.m.Y" }}</span>
+    </div>
+    <nav class="dash-day-nav" aria-label="Wochennavigation" style="margin-bottom: 1rem;">
+        <a href="{% url 'fitness:week' iso_year=prev_iso_year iso_week=prev_iso_week %}"><i class="bi bi-chevron-left"></i> Vorherige Woche</a>
+        {% if is_current_week %}
+            <span class="dash-today-pill"><i class="bi bi-circle-fill" style="font-size: 0.4rem;"></i> Aktuelle Woche</span>
+        {% endif %}
+        {% if can_go_next %}
+            <a href="{% url 'fitness:week' iso_year=next_iso_year iso_week=next_iso_week %}">Nächste Woche <i class="bi bi-chevron-right"></i></a>
+        {% endif %}
+    </nav>
+    {% include "fitness/_week_grid.html" with rows=fitness_week %}
+</div>
+
+<div class="dash-card">
+    <div class="dash-card-header" style="--accent: #2156c9;">
+        <span class="dash-card-icon"><i class="bi bi-graph-up"></i></span>
+        <h3>Körperwerte-Verlauf</h3>
+        <a href="{% url 'fitness:body-measurement-list' %}" class="dash-card-action">Alle Messungen <i class="bi bi-chevron-right"></i></a>
+    </div>
+    {% if has_any_measurement_data %}
+        {% if weight_history %}
+        <div class="chart-tile-label">Gewicht (kg)</div>
+        <div class="chart-canvas-wrap is-lg"><canvas id="chart-weight"></canvas></div>
+        {% else %}
+        <p class="dash-empty">Noch keine Gewichtswerte erfasst. <a href="{% url 'fitness:weight-entry-add' %}">Jetzt eintragen</a></p>
+        {% endif %}
+
+        <div class="dash-subheading">Körperzusammensetzung</div>
+        <div class="form-grid">
+            <div>
+                <div class="chart-tile-label">Körperfett (%)</div>
+                {% if body_composition_history.body_fat_percent %}
+                    <div class="chart-canvas-wrap"><canvas id="chart-body-fat"></canvas></div>
+                {% else %}
+                    <p class="dash-empty">Keine Daten.</p>
+                {% endif %}
+            </div>
+            <div>
+                <div class="chart-tile-label">Skelettmuskelmasse (kg)</div>
+                {% if body_composition_history.skeletal_muscle_mass_kg %}
+                    <div class="chart-canvas-wrap"><canvas id="chart-muscle-mass"></canvas></div>
+                {% else %}
+                    <p class="dash-empty">Keine Daten.</p>
+                {% endif %}
+            </div>
+            <div>
+                <div class="chart-tile-label">Wasseranteil (%)</div>
+                {% if body_composition_history.water_ratio_percent %}
+                    <div class="chart-canvas-wrap"><canvas id="chart-water"></canvas></div>
+                {% else %}
+                    <p class="dash-empty">Keine Daten.</p>
+                {% endif %}
+            </div>
+        </div>
+    {% else %}
+        <p class="dash-empty">Noch keine Körperwerte erfasst. <a href="{% url 'fitness:weight-entry-add' %}">Gewicht eintragen</a> oder <a href="{% url 'fitness:body-measurement-add' %}">Neue Messung</a> anlegen.</p>
+    {% endif %}
+</div>
+
+{% if has_any_measurement_data %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+{{ weight_history|json_script:"weight-history-data" }}
+{{ body_composition_history|json_script:"body-composition-data" }}
+<script>
+(function () {
+    if (typeof Chart === 'undefined') return;
+
+    Chart.defaults.font.family = "Inter, sans-serif";
+    Chart.defaults.color = '#6b7280';
+
+    function renderChart(canvasId, points, color) {
+        var canvas = document.getElementById(canvasId);
+        if (!canvas || !points.length) return;
+        new Chart(canvas, {
+            type: 'line',
+            data: {
+                labels: points.map(function (p) { return p.date; }),
+                datasets: [{
+                    data: points.map(function (p) { return p.value; }),
+                    borderColor: color,
+                    backgroundColor: color,
+                    borderWidth: 2,
+                    pointRadius: points.length > 1 ? 3 : 4,
+                    pointHoverRadius: 5,
+                    pointBackgroundColor: '#fff',
+                    pointBorderColor: color,
+                    pointBorderWidth: 2,
+                    tension: 0.25,
+                    fill: false,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#0b1220',
+                        titleFont: { family: 'Inter, sans-serif', weight: '600' },
+                        bodyFont: { family: 'Inter, sans-serif' },
+                        padding: 10,
+                        cornerRadius: 8,
+                        displayColors: false
+                    }
+                },
+                interaction: { mode: 'index', intersect: false },
+                scales: {
+                    x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 7 } },
+                    y: { grid: { color: '#e7e8ec' } }
+                }
+            }
+        });
+    }
+
+    var weightData = JSON.parse(document.getElementById('weight-history-data').textContent);
+    var compositionData = JSON.parse(document.getElementById('body-composition-data').textContent);
+
+    renderChart('chart-weight', weightData, '#2156c9');
+    renderChart('chart-body-fat', compositionData.body_fat_percent, '#c2293f');
+    renderChart('chart-muscle-mass', compositionData.skeletal_muscle_mass_kg, '#178a4c');
+    renderChart('chart-water', compositionData.water_ratio_percent, '#0ea5b7');
+})();
+</script>
+{% endif %}
 {% endblock %}

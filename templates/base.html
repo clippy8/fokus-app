@@ -1,6 +1,6 @@
 {% load static %}
 <!doctype html>
-<html lang="de" data-theme="light">
+<html lang="de" data-theme="{% if user.is_authenticated %}{{ user.profile.theme }}{% else %}light{% endif %}" data-bs-theme="{% if user.is_authenticated %}{{ user.profile.theme }}{% else %}light{% endif %}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -163,12 +163,6 @@
                                 </a>
                             </li>
                             <li>
-                                <a href="{% url 'fitness:recipe-list' %}" class="sidebar-sublink d-flex align-items-center gap-2 rounded-3 py-1 px-2 text-decoration-none text-nowrap overflow-hidden {% if app == 'fitness' and url == 'recipe-list' %}active fw-semibold text-dark{% else %}text-body-secondary{% endif %}">
-                                    <span class="sidebar-nav-icon"><i class="bi bi-cup-hot"></i></span>
-                                    <span class="label">Rezepte</span>
-                                </a>
-                            </li>
-                            <li>
                                 <a href="{% url 'fitness:body-measurement-list' %}" class="sidebar-sublink d-flex align-items-center gap-2 rounded-3 py-1 px-2 text-decoration-none text-nowrap overflow-hidden {% if app == 'fitness' and 'body-measurement' in url %}active fw-semibold text-dark{% else %}text-body-secondary{% endif %}">
                                     <span class="sidebar-nav-icon"><i class="bi bi-rulers"></i></span>
                                     <span class="label">Körperwerte</span>
@@ -194,7 +188,11 @@
             <div class="sidebar-footer p-2 border-top">
                 <div class="dropdown dropup account-menu w-100">
                     <button class="sidebar-link account-menu-trigger-sidebar d-flex align-items-center gap-2 rounded-3 py-2 px-2 w-100 text-nowrap overflow-hidden text-body-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                        <span class="account-avatar flex-shrink-0">{{ user.username|first|upper }}</span>
+                        {% if user.profile.profilbild %}
+                            <span class="account-avatar flex-shrink-0 account-avatar-img"><img src="{{ user.profile.profilbild.url }}" alt=""></span>
+                        {% else %}
+                            <span class="account-avatar flex-shrink-0">{{ user.username|first|upper }}</span>
+                        {% endif %}
                         <span class="label flex-grow-1 text-start overflow-hidden text-truncate">{{ user.get_full_name|default:user.username }}</span>
                         <i class="bi bi-chevron-expand account-menu-chevron flex-shrink-0" style="font-size: 0.75rem;"></i>
                     </button>
@@ -225,10 +223,17 @@
         </aside>
         <div class="main-wrapper">
             {% if user.is_authenticated %}
-            <header class="topbar d-flex align-items-center justify-content-end px-3">
+            <header class="topbar d-flex align-items-center justify-content-end gap-2 px-3">
+                <button id="theme-toggle" class="theme-toggle-btn" type="button" aria-label="Darkmode umschalten" title="Darkmode umschalten">
+                    <i class="bi {% if user.profile.theme == 'dark' %}bi-sun{% else %}bi-moon-stars{% endif %}"></i>
+                </button>
                 <div class="dropdown account-menu">
                     <button class="account-menu-trigger d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                        <span class="account-avatar">{{ user.username|first|upper }}</span>
+                        {% if user.profile.profilbild %}
+                            <span class="account-avatar account-avatar-img"><img src="{{ user.profile.profilbild.url }}" alt=""></span>
+                        {% else %}
+                            <span class="account-avatar">{{ user.username|first|upper }}</span>
+                        {% endif %}
                         <span class="account-name d-none d-sm-inline">{{ user.get_full_name|default:user.username }}</span>
                         <i class="bi bi-chevron-down account-menu-caret"></i>
                     </button>
@@ -256,6 +261,29 @@
             }
             document.body.addEventListener('htmx:configRequest', function (event) {
                 event.detail.headers['X-CSRFToken'] = getCookie('csrftoken');
+            });
+        })();
+        (function () {
+            function getCookie(name) {
+                var match = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+                return match ? decodeURIComponent(match.pop()) : '';
+            }
+            var btn = document.getElementById('theme-toggle');
+            if (!btn) return;
+            var icon = btn.querySelector('i');
+            btn.addEventListener('click', function () {
+                var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-theme', next);
+                document.documentElement.setAttribute('data-bs-theme', next);
+                icon.className = 'bi ' + (next === 'dark' ? 'bi-sun' : 'bi-moon-stars');
+                fetch('{% url "accounts:set-theme" %}', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken'),
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: 'theme=' + next,
+                });
             });
         })();
         (function () {

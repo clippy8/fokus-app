@@ -3,11 +3,72 @@
 {% block title %}Routine-Item — Fokus App{% endblock %}
 
 {% block content %}
-<h1>{% if item %}Routine-Item bearbeiten{% else %}Neues Routine-Item{% endif %}</h1>
-<form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Speichern</button>
-    <a href="{% url 'dailydash:routine-item-list' %}" role="button" class="secondary">Abbrechen</a>
-</form>
+<div class="form-page">
+    <a href="{% url 'dailydash:routine-item-list' %}" class="form-back"><i class="bi bi-arrow-left"></i> Zurück zu Routine-Items</a>
+
+    <div class="form-card">
+        {% if form.non_field_errors %}
+            <div class="form-field-error" style="margin-bottom: 1rem;">{{ form.non_field_errors|join:", " }}</div>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+
+            <div class="form-title-row">
+                <span class="form-title-icon" id="form-timing-bubble" style="--accent: {% if form.timing.value == 'evening' %}#5ec8e0{% else %}#f2994a{% endif %};">
+                    <i class="bi {% if form.timing.value == 'evening' %}bi-moon-stars{% else %}bi-sunrise{% endif %}"></i>
+                </span>
+                <div style="flex-grow: 1;">
+                    {{ form.name }}
+                    {% if form.name.errors %}<div class="form-field-error">{{ form.name.errors|join:", " }}</div>{% endif %}
+                </div>
+            </div>
+
+            <div class="form-field">
+                <label>Zeitpunkt</label>
+                <div class="segmented-control" id="form-timing-control">
+                    {% for radio in form.timing %}
+                        <div class="segmented-option">
+                            {{ radio.tag }}
+                            <label for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label>
+                        </div>
+                    {% endfor %}
+                </div>
+                {% if form.timing.errors %}<div class="form-field-error">{{ form.timing.errors|join:", " }}</div>{% endif %}
+            </div>
+
+            <div class="form-field">
+                <label for="{{ form.order.id_for_label }}">Reihenfolge</label>
+                {{ form.order }}
+                {% if form.order.errors %}<div class="form-field-error">{{ form.order.errors|join:", " }}</div>{% endif %}
+            </div>
+
+            <div class="form-actions">
+                <button type="submit">Speichern</button>
+                <a href="{% url 'dailydash:routine-item-list' %}" role="button" class="secondary">Abbrechen</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+(function () {
+    var bubble = document.getElementById('form-timing-bubble');
+    var control = document.getElementById('form-timing-control');
+    if (!bubble || !control) return;
+    var icon = bubble.querySelector('i');
+    var radios = control.querySelectorAll('input[type="radio"]');
+    radios.forEach(function (radio) {
+        radio.addEventListener('change', function () {
+            if (radio.value === 'evening') {
+                bubble.style.setProperty('--accent', '#5ec8e0');
+                icon.className = 'bi bi-moon-stars';
+            } else {
+                bubble.style.setProperty('--accent', '#f2994a');
+                icon.className = 'bi bi-sunrise';
+            }
+        });
+    });
+})();
+</script>
 {% endblock %}

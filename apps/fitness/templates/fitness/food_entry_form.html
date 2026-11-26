@@ -3,17 +3,58 @@
 {% block title %}Essen eintragen — Fokus App{% endblock %}
 
 {% block content %}
-<h1>{% if entry %}Eintrag bearbeiten{% else %}Essen eintragen{% endif %}</h1>
-{% if form.non_field_errors %}
-    <p style="color: var(--pico-del-color);">{{ form.non_field_errors|join:", " }}</p>
-{% endif %}
-<form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <p><small>Bei Rezept + Menge (g) werden Kalorien und Protein automatisch berechnet — danach weiterhin manuell änderbar.</small></p>
-    <button type="submit">Speichern</button>
-    <a href="{% url 'fitness:food-day' date=date %}" role="button" class="secondary">Abbrechen</a>
-</form>
+<div class="form-page">
+    <a href="{% url 'fitness:food-day' date=date %}" class="form-back"><i class="bi bi-arrow-left"></i> Zurück zum Tag</a>
+
+    <div class="form-card">
+        {% if form.non_field_errors %}
+            <div class="form-field-error" style="margin-bottom: 1rem;">{{ form.non_field_errors|join:", " }}</div>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+
+            <div class="form-title-row">
+                <span class="form-title-icon" style="--accent: #ea8a2c;"><i class="bi bi-cup-hot"></i></span>
+                <div style="flex-grow: 1;">
+                    {{ form.name }}
+                    {% if form.name.errors %}<div class="form-field-error">{{ form.name.errors|join:", " }}</div>{% endif %}
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-field" style="grid-column: 1 / -1;">
+                    <label for="{{ form.recipe.id_for_label }}">{{ form.recipe.label }}</label>
+                    {{ form.recipe }}
+                    {% if form.recipe.errors %}<div class="form-field-error">{{ form.recipe.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="{{ form.amount_g.id_for_label }}">{{ form.amount_g.label }}</label>
+                    {{ form.amount_g }}
+                    {% if form.amount_g.errors %}<div class="form-field-error">{{ form.amount_g.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="{{ form.calories_kcal.id_for_label }}">{{ form.calories_kcal.label }}</label>
+                    {{ form.calories_kcal }}
+                    {% if form.calories_kcal.errors %}<div class="form-field-error">{{ form.calories_kcal.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="{{ form.protein_g.id_for_label }}">{{ form.protein_g.label }}</label>
+                    {{ form.protein_g }}
+                    {% if form.protein_g.errors %}<div class="form-field-error">{{ form.protein_g.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="form-field" style="grid-column: 1 / -1;">
+                    <small>Bei Rezept + Menge (g) werden Kalorien und Protein automatisch berechnet — danach weiterhin manuell änderbar.</small>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit">Speichern</button>
+                <a href="{% url 'fitness:food-day' date=date %}" role="button" class="secondary">Abbrechen</a>
+            </div>
+        </form>
+    </div>
+</div>
 
 {{ recipe_data|json_script:"recipe-data" }}
 <script>

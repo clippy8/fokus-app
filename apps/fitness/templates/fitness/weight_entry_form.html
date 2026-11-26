@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Gewicht eintragen — Fokus App{% endblock %}
+
+{% block content %}
+<div class="form-page">
+    <a href="{% url 'fitness:index' %}" class="form-back"><i class="bi bi-arrow-left"></i> Zurück zu Fitness</a>
+
+    <div class="form-card">
+        {% if form.non_field_errors %}
+            <div class="form-field-error" style="margin-bottom: 1rem;">{{ form.non_field_errors|join:", " }}</div>
+        {% endif %}
+
+        <div class="form-title-row">
+            <span class="form-title-icon" style="--accent: #2156c9;"><i class="bi bi-speedometer2"></i></span>
+            <div style="flex-grow: 1;">
+                <h1 class="form-title-input" style="font-size: 1.35rem; border-bottom: none; padding: 0;">Gewicht eintragen</h1>
+            </div>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+
+            <div class="form-grid">
+                <div class="form-field">
+                    <label for="{{ form.date.id_for_label }}">{{ form.date.label }}</label>
+                    {{ form.date }}
+                    {% if form.date.errors %}<div class="form-field-error">{{ form.date.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="{{ form.weight_kg.id_for_label }}">{{ form.weight_kg.label }}</label>
+                    {{ form.weight_kg }}
+                    {% if form.weight_kg.errors %}<div class="form-field-error">{{ form.weight_kg.errors|join:", " }}</div>{% endif %}
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit">Speichern</button>
+                <a href="{% url 'fitness:index' %}" role="button" class="secondary">Abbrechen</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,7 +1,9 @@
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.forms import formset_factory, modelformset_factory
+from django.http import JsonResponse
 from django.shortcuts import redirect, render
+from django.views.decorators.http import require_POST
 
 from apps.dailydash.forms import OnboardingRoutineItemForm
 from apps.dailydash.models import RoutineItem
@@ -9,6 +11,7 @@ from apps.goals.forms import OnboardingGoalForm, OnboardingMeilensteinForm, Onbo
 from apps.goals.models import Jahresziel, Meilenstein, Projekt
 
 from .forms import OnboardingProfileForm, ProfileForm, RegisterForm, UserDetailsForm
+from .models import Profile
 
 # Onboarding is a short, ordered chain of setup steps shown once right after
 # registration. Each step's view redirects to the next step's name here; the
@@ -76,15 +79,26 @@ def register(request):
 def profile_edit(request):
     if request.method == "POST":
         user_form = UserDetailsForm(request.POST, instance=request.user)
-        profile_form = ProfileForm(request.POST, instance=request.user.profile)
+        profile_form = ProfileForm(request.POST, request.FILES, instance=request.user.profile)
         if user_form.is_valid() and profile_form.is_valid():
             user_form.save()
             profile_form.save()
-            return redirect("accounts:profile")
+            return redirect("dailydash:today")
     else:
         user_form = UserDetailsForm(instance=request.user)
         profile_form = ProfileForm(instance=request.user.profile)
     return render(request, "accounts/profile_form.html", {"user_form": user_form, "profile_form": profile_form})
+
+
+@require_POST
+@login_required
+def set_theme(request):
+    theme = request.POST.get("theme")
+    if theme not in dict(Profile.THEME_CHOICES):
+        return JsonResponse({"ok": False}, status=400)
+    request.user.profile.theme = theme
+    request.user.profile.save(update_fields=["theme"])
+    return JsonResponse({"ok": True, "theme": theme})
 
 
 @login_required

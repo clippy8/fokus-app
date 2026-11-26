@@ -12,7 +12,6 @@ from apps.fitness.api_views import (
     FoodLogEntryViewSet,
     MuscleGroupViewSet,
     PlannedSetViewSet,
-    RecipeViewSet,
     WorkoutSetViewSet,
 )
 from apps.goals.api_views import (
@@ -44,7 +43,6 @@ router.register("exercises", ExerciseViewSet, basename="exercise")
 router.register("workout-sets", WorkoutSetViewSet, basename="workout-set")
 router.register("planned-sets", PlannedSetViewSet, basename="planned-set")
 router.register("body-measurements", BodyMeasurementViewSet, basename="body-measurement")
-router.register("recipes", RecipeViewSet, basename="recipe")
 router.register("food-log-entries", FoodLogEntryViewSet, basename="food-log-entry")
 router.register("finance-entries", FinanceEntryViewSet, basename="finance-entry")
 router.register("dokumente", DokumentViewSet, basename="dokument")

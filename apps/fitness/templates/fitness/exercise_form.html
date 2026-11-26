@@ -5,71 +5,116 @@
 
 {% block content %}
 <script src="{% static 'js/muscle-diagram.js' %}"></script>
-<p><small>{% if exercise %}Übung bearbeiten{% else %}Neue Übung{% endif %}</small></p>
-{% if form.non_field_errors %}
-    <p style="color: var(--pico-del-color);">{{ form.non_field_errors|join:", " }}</p>
-{% endif %}
-<form method="post" enctype="multipart/form-data">
-    {% csrf_token %}
-    {{ form.name }}
-    {{ form.name.errors }}
+<div class="form-page">
+    <a href="{% url 'fitness:exercise-list' %}" class="form-back"><i class="bi bi-arrow-left"></i> Zurück zu Übungen</a>
 
-    {% if exercise.image %}
-    <img src="{{ exercise.image.url }}" alt="{{ exercise.name }}" style="max-height: 200px; display: block; margin-bottom: 1rem;">
-    {% endif %}
-
-    {% for field in form %}
-        {% if field.name != "name" and field.name != "primary_muscle_groups" and field.name != "secondary_muscle_groups" %}
-        <p>
-            {{ field.label_tag }}
-            {{ field }}
-            {{ field.errors }}
-        </p>
+    <div class="form-card">
+        {% if form.non_field_errors %}
+            <div class="form-field-error" style="margin-bottom: 1rem;">{{ form.non_field_errors|join:", " }}</div>
         {% endif %}
-    {% endfor %}
 
-    <h4>Muskelgruppen</h4>
-    <div class="muscle-groups-editor">
-        <div>
-            <fieldset>
-                <legend>{{ form.primary_muscle_groups.label }}</legend>
-                {{ form.primary_muscle_groups }}
-                {{ form.primary_muscle_groups.errors }}
-            </fieldset>
-            <fieldset>
-                <legend>{{ form.secondary_muscle_groups.label }}</legend>
-                {{ form.secondary_muscle_groups }}
-                {{ form.secondary_muscle_groups.errors }}
-            </fieldset>
-        </div>
-        {% include "fitness/_muscle_diagram.html" with show_legend=True %}
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <div class="form-title-row">
+                <span class="form-title-icon" style="--accent: #178a4c;"><i class="bi bi-activity"></i></span>
+                <div style="flex-grow: 1;">
+                    {{ form.name }}
+                    {% if form.name.errors %}<div class="form-field-error">{{ form.name.errors|join:", " }}</div>{% endif %}
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-field">
+                    <label for="{{ form.equipment_number.id_for_label }}">Gerätenummer</label>
+                    {{ form.equipment_number }}
+                    {% if form.equipment_number.errors %}<div class="form-field-error">{{ form.equipment_number.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="form-check">
+                    {{ form.is_global }}
+                    <label for="{{ form.is_global.id_for_label }}">Für alle Nutzer sichtbar</label>
+                </div>
+            </div>
+            <p class="form-hint">Für alle sichtbare Übungen können auch andere Nutzer:innen in ihr Training übernehmen — Kategorien, Muskelgruppen & Bild bleiben nur von dir bearbeitbar. Geplante Sätze plant trotzdem jede:r für sich selbst.</p>
+
+            <div class="form-section">
+                <div class="dash-subheading">Kategorien</div>
+                <div class="checkbox-pills is-primary">{{ form.categories }}</div>
+                {% if form.categories.errors %}<div class="form-field-error">{{ form.categories.errors|join:", " }}</div>{% endif %}
+            </div>
+
+            <div class="form-section form-grid">
+                <div class="form-field" style="grid-column: 1 / -1;">
+                    <label for="{{ form.comment.id_for_label }}">Kommentar</label>
+                    {{ form.comment }}
+                    {% if form.comment.errors %}<div class="form-field-error">{{ form.comment.errors|join:", " }}</div>{% endif %}
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-field">
+                    <label for="{{ form.image.id_for_label }}">Bild/GIF</label>
+                    {{ form.image }}
+                    {% if form.image.errors %}<div class="form-field-error">{{ form.image.errors|join:", " }}</div>{% endif %}
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="dash-subheading">Muskelgruppen</div>
+                <p class="form-hint">Einmal klicken für Hauptmuskelgruppe, nochmal für Nebenmuskelgruppe, ein drittes Mal zum Entfernen.</p>
+                <div class="muscle-groups-editor">
+                    <div>
+                        {% with primary_values=form.primary_muscle_groups.value secondary_values=form.secondary_muscle_groups.value %}
+                        <div class="checkbox-pills is-tristate" id="muscle-group-pills">
+                            {% for mg in muscle_groups %}
+                            <label class="muscle-pill" data-code="{{ mg.code }}">
+                                <input type="checkbox" name="primary_muscle_groups" value="{{ mg.code }}" {% if mg.code in primary_values %}checked{% endif %}>
+                                <input type="checkbox" name="secondary_muscle_groups" value="{{ mg.code }}" {% if mg.code in secondary_values %}checked{% endif %}>
+                                {{ mg.name }}
+                            </label>
+                            {% endfor %}
+                        </div>
+                        {% endwith %}
+                        {% if form.primary_muscle_groups.errors %}<div class="form-field-error">{{ form.primary_muscle_groups.errors|join:", " }}</div>{% endif %}
+                        {% if form.secondary_muscle_groups.errors %}<div class="form-field-error">{{ form.secondary_muscle_groups.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    {% include "fitness/_muscle_diagram.html" with show_legend=True %}
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="dash-subheading">Geplante Sätze</div>
+                <div class="exercise-sets-block" data-prefix="plannedsets">
+                    {{ planned_set_formset.management_form }}
+                    {% if planned_set_formset.non_form_errors %}
+                        <div class="form-field-error">{{ planned_set_formset.non_form_errors|join:", " }}</div>
+                    {% endif %}
+                    <div class="set-rows">
+                        {% for pform in planned_set_formset %}
+                            {% include "fitness/_planned_set_row.html" with form=pform %}
+                        {% endfor %}
+                    </div>
+                    <template class="empty-form-template">
+                        {% include "fitness/_planned_set_row.html" with form=planned_set_formset.empty_form %}
+                    </template>
+                    <button type="button" class="add-set-btn secondary" style="margin-top: 0.85rem;"><i class="bi bi-plus-lg"></i> Weiterer Satz</button>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit">Speichern</button>
+                <a href="{% url 'fitness:exercise-list' %}" role="button" class="secondary">Abbrechen</a>
+            </div>
+        </form>
     </div>
-
-    <h4>Geplante Sätze</h4>
-    <div class="exercise-sets-block" data-prefix="plannedsets">
-        {{ planned_set_formset.management_form }}
-        {% if planned_set_formset.non_form_errors %}
-            <p style="color: var(--pico-del-color);">{{ planned_set_formset.non_form_errors|join:", " }}</p>
-        {% endif %}
-        <div class="set-rows">
-            {% for pform in planned_set_formset %}
-                {% include "fitness/_planned_set_row.html" with form=pform %}
-            {% endfor %}
-        </div>
-        <template class="empty-form-template">
-            {% include "fitness/_planned_set_row.html" with form=planned_set_formset.empty_form %}
-        </template>
-        <button type="button" class="add-set-btn secondary">+ weiterer Satz</button>
-    </div>
-
-    <button type="submit">Speichern</button>
-    <a href="{% url 'fitness:exercise-list' %}" role="button" class="secondary">Abbrechen</a>
-</form>
+</div>
 
 <script>
 document.addEventListener('click', function (e) {
-    if (e.target.classList.contains('add-set-btn')) {
-        var block = e.target.closest('.exercise-sets-block');
+    var addBtn = e.target.closest('.add-set-btn');
+    var removeBtn = e.target.closest('.remove-set-btn');
+    if (addBtn) {
+        var block = addBtn.closest('.exercise-sets-block');
         var prefix = block.dataset.prefix;
         var totalInput = block.querySelector('input[name="' + prefix + '-TOTAL_FORMS"]');
         var index = parseInt(totalInput.value, 10);
@@ -79,8 +124,8 @@ document.addEventListener('click', function (e) {
         wrapper.innerHTML = html;
         block.querySelector('.set-rows').appendChild(wrapper.firstElementChild);
         totalInput.value = index + 1;
-    } else if (e.target.classList.contains('remove-set-btn')) {
-        var row = e.target.closest('.set-row');
+    } else if (removeBtn) {
+        var row = removeBtn.closest('.set-row');
         var deleteCheckbox = row.querySelector('input[type="checkbox"]');
         if (deleteCheckbox) {
             deleteCheckbox.checked = true;
@@ -107,14 +152,21 @@ document.addEventListener('DOMContentLoaded', function () {
         if (diagram.__applyMuscleDiagram) diagram.__applyMuscleDiagram();
     }
 
-    document.addEventListener('change', function (e) {
-        if (e.target.name !== 'primary_muscle_groups' && e.target.name !== 'secondary_muscle_groups') return;
-        if (e.target.checked) {
-            var otherName = e.target.name === 'primary_muscle_groups' ? 'secondary_muscle_groups' : 'primary_muscle_groups';
-            var other = document.querySelector('input[name="' + otherName + '"][value="' + e.target.value + '"]');
-            if (other) other.checked = false;
-        }
-        syncPreview();
+    document.querySelectorAll('#muscle-group-pills .muscle-pill').forEach(function (pill) {
+        pill.addEventListener('click', function (e) {
+            e.preventDefault();
+            var primaryCb = pill.querySelector('input[name="primary_muscle_groups"]');
+            var secondaryCb = pill.querySelector('input[name="secondary_muscle_groups"]');
+            if (primaryCb.checked) {
+                primaryCb.checked = false;
+                secondaryCb.checked = true;
+            } else if (secondaryCb.checked) {
+                secondaryCb.checked = false;
+            } else {
+                primaryCb.checked = true;
+            }
+            syncPreview();
+        });
     });
 
     syncPreview();

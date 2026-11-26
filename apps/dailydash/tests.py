@@ -5,8 +5,11 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.habits.models import DailyHabitCheck, Habit
+
 from .models import Day, DayRoutineCheck, RoutineItem
-from .services import get_or_create_day
+from .services import get_or_create_day, is_day_editable
+from .streaks import compute_app_usage_streak
 
 
 class GetOrCreateDayTests(TestCase):
@@ -57,3 +60,136 @@ class DashboardViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         check.refresh_from_db()
         self.assertTrue(check.checked)
+
+    def test_toggle_blocked_for_old_day(self):
+        user = User.objects.create_user(username="carla", password="pw")
+        self.client.force_login(user)
+        old_date = self.today - timedelta(days=3)
+        day = get_or_create_day(user, old_date)
+        item = RoutineItem.objects.create(user=user, name="Test", timing=RoutineItem.MORNING)
+        check = DayRoutineCheck.objects.create(day=day, routine_item=item)
+        response = self.client.post(
+            reverse("dailydash:routine-check-toggle", kwargs={"date": old_date.isoformat(), "check_id": check.pk})
+        )
+        self.assertEqual(response.status_code, 403)
+        check.refresh_from_db()
+        self.assertFalse(check.checked)
+
+    def test_toggle_allowed_for_yesterday(self):
+        user = User.objects.create_user(username="dana", password="pw")
+        self.client.force_login(user)
+        yesterday = self.today - timedelta(days=1)
+        day = get_or_create_day(user, yesterday)
+        item = RoutineItem.objects.create(user=user, name="Test", timing=RoutineItem.MORNING)
+        check = DayRoutineCheck.objects.create(day=day, routine_item=item)
+        response = self.client.post(
+            reverse("dailydash:routine-check-toggle", kwargs={"date": yesterday.isoformat(), "check_id": check.pk})
+        )
+        self.assertEqual(response.status_code, 200)
+        check.refresh_from_db()
+        self.assertTrue(check.checked)
+
+    def test_save_journal_blocked_for_old_day(self):
+        user = User.objects.create_user(username="erin", password="pw")
+        self.client.force_login(user)
+        old_date = self.today - timedelta(days=5)
+        day = get_or_create_day(user, old_date)
+        response = self.client.post(
+            reverse("dailydash:journal-save", kwargs={"date": old_date.isoformat()}),
+            {"journal_text": "nachträglich gerettet"},
+        )
+        self.assertEqual(response.status_code, 403)
+        day.refresh_from_db()
+        self.assertEqual(day.journal_text, "")
+
+
+class IsDayEditableTests(TestCase):
+    def setUp(self):
+        self.today = timezone.localdate()
+
+    def test_today_editable(self):
+        self.assertTrue(is_day_editable(self.today))
+
+    def test_yesterday_editable(self):
+        self.assertTrue(is_day_editable(self.today - timedelta(days=1)))
+
+    def test_two_days_ago_not_editable(self):
+        self.assertFalse(is_day_editable(self.today - timedelta(days=2)))
+
+
+class AppUsageStreakTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="finn", password="pw")
+        self.today = timezone.localdate()
+        self.morning = RoutineItem.objects.create(user=self.user, name="M1", timing=RoutineItem.MORNING)
+        self.evening = RoutineItem.objects.create(user=self.user, name="E1", timing=RoutineItem.EVENING)
+        self.habit = Habit.objects.create(user=self.user, name="H1", frequency=Habit.DAILY)
+
+    def _make_qualifying_day(self, date):
+        day = get_or_create_day(self.user, date)
+        day.journal_text = "Tagebucheintrag"
+        day.save()
+        DayRoutineCheck.objects.update_or_create(
+            day=day, routine_item=self.morning, defaults={"checked": True}
+        )
+        DayRoutineCheck.objects.update_or_create(
+            day=day, routine_item=self.evening, defaults={"checked": True}
+        )
+        DailyHabitCheck.objects.get_or_create(day=day, habit=self.habit)
+        return day
+
+    def test_consecutive_qualifying_days_counted(self):
+        for i in range(1, 4):
+            self._make_qualifying_day(self.today - timedelta(days=i))
+        result = compute_app_usage_streak(self.user, today=self.today)
+        self.assertEqual(result["length"], 3)
+        self.assertFalse(result["today_secured"])
+
+    def test_empty_journal_breaks_streak(self):
+        self._make_qualifying_day(self.today - timedelta(days=1))
+        day = self._make_qualifying_day(self.today - timedelta(days=2))
+        day.journal_text = ""
+        day.save()
+        self._make_qualifying_day(self.today - timedelta(days=3))
+        result = compute_app_usage_streak(self.user, today=self.today)
+        self.assertEqual(result["length"], 1)
+
+    def test_one_unchecked_routine_item_tolerated(self):
+        date = self.today - timedelta(days=1)
+        day = self._make_qualifying_day(date)
+        DayRoutineCheck.objects.filter(day=day, routine_item=self.morning).update(checked=False)
+        result = compute_app_usage_streak(self.user, today=self.today)
+        self.assertEqual(result["length"], 1)
+
+    def test_two_unchecked_routine_items_breaks_streak(self):
+        date = self.today - timedelta(days=1)
+        day = self._make_qualifying_day(date)
+        RoutineItem.objects.create(user=self.user, name="M2", timing=RoutineItem.MORNING)
+        DayRoutineCheck.objects.filter(day=day, routine_item=self.morning).update(checked=False)
+        result = compute_app_usage_streak(self.user, today=self.today)
+        self.assertEqual(result["length"], 0)
+
+    def test_no_active_items_treated_as_satisfied(self):
+        self.morning.delete()
+        self.evening.delete()
+        self.habit.delete()
+        date = self.today - timedelta(days=1)
+        day = get_or_create_day(self.user, date)
+        day.journal_text = "Nur Tagebuch"
+        day.save()
+        result = compute_app_usage_streak(self.user, today=self.today)
+        self.assertEqual(result["length"], 1)
+
+    def test_weekly_habit_ignored(self):
+        date = self.today - timedelta(days=1)
+        self._make_qualifying_day(date)
+        Habit.objects.create(user=self.user, name="Weekly", frequency=Habit.WEEKLY)
+        result = compute_app_usage_streak(self.user, today=self.today)
+        self.assertEqual(result["length"], 1)
+
+    def test_today_in_progress_does_not_count_but_is_tracked_separately(self):
+        self._make_qualifying_day(self.today - timedelta(days=1))
+        self._make_qualifying_day(self.today)
+        result = compute_app_usage_streak(self.user, today=self.today)
+        self.assertEqual(result["length"], 1)
+        self.assertTrue(result["today_secured"])

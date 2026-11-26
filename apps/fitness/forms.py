@@ -1,6 +1,8 @@
 from django import forms
 from django.forms import inlineformset_factory, modelformset_factory
 
+from apps.dokumente.models import Dokument
+
 from .models import (
     BodyMeasurement,
     Exercise,
@@ -8,9 +10,12 @@ from .models import (
     FoodLogEntry,
     MuscleGroup,
     PlannedSet,
-    Recipe,
     WorkoutSet,
 )
+
+
+class ExerciseImageInput(forms.ClearableFileInput):
+    template_name = "fitness/widgets/exercise_image_input.html"
 
 
 class ExerciseForm(forms.ModelForm):
@@ -20,6 +25,7 @@ class ExerciseForm(forms.ModelForm):
         required=False,
         widget=forms.CheckboxSelectMultiple,
         label="Hauptmuskelgruppen",
+        initial=[],
     )
     secondary_muscle_groups = forms.ModelMultipleChoiceField(
         queryset=MuscleGroup.objects.all(),
@@ -27,15 +33,19 @@ class ExerciseForm(forms.ModelForm):
         required=False,
         widget=forms.CheckboxSelectMultiple,
         label="Nebenmuskelgruppen",
+        initial=[],
     )
 
     class Meta:
         model = Exercise
-        fields = ["name", "equipment_number", "comment", "image", "categories"]
+        fields = ["name", "equipment_number", "comment", "image", "categories", "is_global"]
         widgets = {
-            "name": forms.TextInput(attrs={"class": "goal-title-input", "placeholder": "Name der Übung"}),
+            "name": forms.TextInput(
+                attrs={"class": "form-title-input", "placeholder": "Name der Übung", "autofocus": True}
+            ),
             "categories": forms.CheckboxSelectMultiple,
             "comment": forms.Textarea(attrs={"rows": 4}),
+            "image": ExerciseImageInput(),
         }
 
     def __init__(self, *args, **kwargs):
@@ -86,16 +96,16 @@ class BodyMeasurementForm(forms.ModelForm):
             "muscle_left_leg_kg",
         ]
         widgets = {
-            "date": forms.DateInput(attrs={"type": "date"}),
+            "date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
         }
 
 
-class RecipeForm(forms.ModelForm):
+class WeightEntryForm(forms.ModelForm):
     class Meta:
-        model = Recipe
-        fields = ["name", "text", "image", "calories_kcal_per_100g", "protein_g_per_100g"]
+        model = BodyMeasurement
+        fields = ["date", "weight_kg"]
         widgets = {
-            "text": forms.Textarea(attrs={"rows": 6}),
+            "date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
         }
 
 
@@ -103,11 +113,21 @@ class FoodLogEntryForm(forms.ModelForm):
     class Meta:
         model = FoodLogEntry
         fields = ["name", "recipe", "amount_g", "calories_kcal", "protein_g"]
+        labels = {
+            "recipe": "Rezept",
+            "calories_kcal": "Kalorien (kcal)",
+            "protein_g": "Protein (g)",
+        }
+        widgets = {
+            "name": forms.TextInput(
+                attrs={"class": "form-title-input", "placeholder": "z. B. Haferflocken mit Banane", "autofocus": True}
+            ),
+        }
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         if user is not None:
-            self.fields["recipe"].queryset = Recipe.objects.filter(user=user)
+            self.fields["recipe"].queryset = Dokument.objects.filter(user=user, type=Dokument.REZEPT)
 
 
 class WorkoutSetEntryForm(forms.ModelForm):

@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.test import TestCase
@@ -46,3 +48,19 @@ class ToggleDailyViewTests(TestCase):
         response = self.client.post(url)
         self.assertEqual(response.status_code, 200)
         self.assertFalse(DailyHabitCheck.objects.filter(habit=self.habit, day=day).exists())
+
+    def test_toggle_blocked_for_old_day(self):
+        old_date = self.today - timedelta(days=3)
+        url = reverse("habits:toggle-daily", kwargs={"pk": self.habit.pk, "date": old_date.isoformat()})
+        response = self.client.post(url)
+        self.assertEqual(response.status_code, 403)
+        day = get_or_create_day(self.user, old_date)
+        self.assertFalse(DailyHabitCheck.objects.filter(habit=self.habit, day=day).exists())
+
+    def test_toggle_allowed_for_yesterday(self):
+        yesterday = self.today - timedelta(days=1)
+        url = reverse("habits:toggle-daily", kwargs={"pk": self.habit.pk, "date": yesterday.isoformat()})
+        response = self.client.post(url)
+        self.assertEqual(response.status_code, 200)
+        day = get_or_create_day(self.user, yesterday)
+        self.assertTrue(DailyHabitCheck.objects.filter(habit=self.habit, day=day).exists())

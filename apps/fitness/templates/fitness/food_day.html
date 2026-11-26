@@ -3,61 +3,62 @@
 {% block title %}Essen {{ day.date }} — Fokus App{% endblock %}
 
 {% block content %}
-<nav aria-label="Tagesnavigation">
-    <ul>
-        <li><a href="{% url 'fitness:food-day' date=prev_date %}">&larr; Vorheriger Tag</a></li>
-    </ul>
-    <ul>
-        <li><strong>{{ day.date }}{% if is_today %} (heute){% endif %}</strong></li>
-    </ul>
-    <ul>
-        <li><a href="{% url 'fitness:food-day' date=next_date %}">N&auml;chster Tag &rarr;</a></li>
-    </ul>
+<div class="dash-day-header">
+    <div>
+        <h1>Essen — {{ day.date|date:"l, j. F Y" }}</h1>
+    </div>
+</div>
+
+<nav class="dash-day-nav" aria-label="Tagesnavigation">
+    <a href="{% url 'fitness:food-day' date=prev_date %}"><i class="bi bi-chevron-left"></i> Vorheriger Tag</a>
+    {% if is_today %}
+        <span class="dash-today-pill"><i class="bi bi-circle-fill" style="font-size: 0.4rem;"></i> Heute</span>
+    {% else %}
+        <a href="{% url 'fitness:food-day' date=today %}"><i class="bi bi-calendar-check"></i> Heute</a>
+    {% endif %}
+    <a href="{% url 'fitness:food-day' date=next_date %}">N&auml;chster Tag <i class="bi bi-chevron-right"></i></a>
+    <span class="dash-day-nav-spacer"></span>
+    <a href="{% url 'fitness:food-entry-add' date=date %}"><i class="bi bi-plus-lg"></i> Eintrag hinzuf&uuml;gen</a>
 </nav>
 
-<h1>Essen — {{ day.date }}</h1>
-<p><a href="{% url 'fitness:food-entry-add' date=date %}" role="button">+ Eintrag hinzufügen</a></p>
+<div class="list-card">
+    <table class="list-table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Rezept</th>
+                <th>Menge</th>
+                <th>Kalorien</th>
+                <th>Protein</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for entry in entries %}
+            <tr>
+                <td><span class="list-row-title">{{ entry.name }}</span></td>
+                <td>{% if entry.recipe %}{{ entry.recipe.title }}{% else %}<span class="list-row-sub">&mdash;</span>{% endif %}</td>
+                <td>{% if entry.amount_g %}{{ entry.amount_g }} g{% else %}<span class="list-row-sub">&mdash;</span>{% endif %}</td>
+                <td>{% if entry.calories_kcal %}{{ entry.calories_kcal }} kcal{% else %}<span class="list-row-sub">&mdash;</span>{% endif %}</td>
+                <td>{% if entry.protein_g %}{{ entry.protein_g }} g{% else %}<span class="list-row-sub">&mdash;</span>{% endif %}</td>
+                <td class="list-row-actions">
+                    <div class="row-actions">
+                        <a href="{% url 'fitness:food-entry-edit' pk=entry.pk %}" class="row-action-icon" title="Bearbeiten" aria-label="Bearbeiten"><i class="bi bi-pencil"></i></a>
+                        <form method="post" action="{% url 'fitness:food-entry-delete' pk=entry.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="row-action-icon is-danger" title="L&ouml;schen" aria-label="L&ouml;schen"><i class="bi bi-trash3"></i></button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="list-empty">Noch keine Eintr&auml;ge f&uuml;r diesen Tag.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
 
-<table>
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>Rezept</th>
-            <th>Menge (g)</th>
-            <th>Kalorien (kcal)</th>
-            <th>Protein (g)</th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for entry in entries %}
-        <tr>
-            <td>{{ entry.name }}</td>
-            <td>{% if entry.recipe %}{{ entry.recipe.name }}{% else %}—{% endif %}</td>
-            <td>{{ entry.amount_g|default:"—" }}</td>
-            <td>{{ entry.calories_kcal|default:"—" }}</td>
-            <td>{{ entry.protein_g|default:"—" }}</td>
-            <td>
-                <a href="{% url 'fitness:food-entry-edit' pk=entry.pk %}">Bearbeiten</a>
-                <form method="post" action="{% url 'fitness:food-entry-delete' pk=entry.pk %}" style="display:inline;">
-                    {% csrf_token %}
-                    <button type="submit" class="secondary">Löschen</button>
-                </form>
-            </td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="6">Noch keine Einträge für diesen Tag.</td></tr>
-        {% endfor %}
-    </tbody>
-    <tfoot>
-        <tr>
-            <th>Summe</th>
-            <th></th>
-            <th></th>
-            <th>{{ totals.total_calories|default:0 }}</th>
-            <th>{{ totals.total_protein|default:0 }}</th>
-            <th></th>
-        </tr>
-    </tfoot>
-</table>
+{% if entries %}
+<p class="list-row-sub">Summe: {{ totals.total_calories|default:0 }} kcal &middot; {{ totals.total_protein|default:0 }} g Protein</p>
+{% endif %}
 {% endblock %}

@@ -1,11 +1,10 @@
-from collections import defaultdict
 from datetime import timedelta
 
 from django.utils import timezone
 
 from apps.dailydash.models import Day
 from apps.dokumente.models import Dokument
-from apps.fitness.models import FoodLogEntry, WorkoutSet
+from apps.fitness.services import get_fitness_week_data
 from apps.goals.models import Jahresziel, Meilenstein, Projekt
 from apps.goals.services import build_timeline_context
 from apps.habits.models import DailyHabitCheck, Habit, WeeklyHabitCheck
@@ -48,7 +47,7 @@ def aggregate_week_data(user, iso_year, iso_week, review):
         checked_dates = set(
             DailyHabitCheck.objects.filter(habit=habit, day__in=days).values_list("day__date", flat=True)
         )
-        daily_summary.append({"habit": habit, "checks": [d in checked_dates for d in week_days]})
+        daily_summary.append({"label": habit.name, "cells": [d in checked_dates for d in week_days]})
 
     weekly_summary = []
     for habit in Habit.objects.filter(user=user, frequency=Habit.WEEKLY):
@@ -89,31 +88,7 @@ def aggregate_week_data(user, iso_year, iso_week, review):
         .order_by("title")
     )
 
-    food_by_date = defaultdict(list)
-    for entry in FoodLogEntry.objects.filter(user=user, day__in=days).select_related("day").order_by("day__date", "created_at"):
-        food_by_date[entry.day.date].append(entry.name)
-
-    workout_counts_by_date = defaultdict(dict)
-    workout_order_by_date = defaultdict(list)
-    for workout_set in (
-        WorkoutSet.objects.filter(user=user, day__in=days)
-        .select_related("day", "exercise")
-        .order_by("day__date", "exercise__name", "set_number")
-    ):
-        d = workout_set.day.date
-        name = workout_set.exercise.name
-        if name not in workout_counts_by_date[d]:
-            workout_counts_by_date[d][name] = 0
-            workout_order_by_date[d].append(name)
-        workout_counts_by_date[d][name] += 1
-
-    fitness_week = {
-        "food": [food_by_date.get(d, []) for d in week_days],
-        "workout": [
-            [f"{name} ({workout_counts_by_date[d][name]}x)" for name in workout_order_by_date.get(d, [])]
-            for d in week_days
-        ],
-    }
+    fitness_week = get_fitness_week_data(user, iso_year, iso_week)["fitness_week"]
 
     return {
         "week_start": start,

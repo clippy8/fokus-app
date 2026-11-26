@@ -33,15 +33,42 @@
                 </div>
                 <div class="form-field">
                     <label for="{{ form.genre.id_for_label }}">Genre</label>
-                    {{ form.genre }}
+                    <div class="dropdown genre-combobox">
+                        {{ form.genre }}
+                        <button type="button" class="genre-combobox-toggle" data-bs-toggle="dropdown" data-bs-reference="parent" aria-expanded="false" aria-label="Vorhandene Genres anzeigen">
+                            <i class="bi bi-chevron-down"></i>
+                        </button>
+                        <ul class="dropdown-menu genre-combobox-menu"></ul>
+                    </div>
                 </div>
                 <div class="form-field">
                     <label for="{{ form.status.id_for_label }}">Status</label>
                     {{ form.status }}
                 </div>
-                <div class="form-check">
-                    {{ form.favorite }}
-                    <label for="{{ form.favorite.id_for_label }}">Favorit</label>
+                <div class="form-field toggle-chip-field">
+                    <div class="d-flex gap-2 toggle-chip-row">
+                        <label class="toggle-chip toggle-chip--favorite" for="{{ form.favorite.id_for_label }}">
+                            {{ form.favorite }}
+                            <i class="bi bi-star"></i><i class="bi bi-star-fill"></i>
+                            <span>Favorit</span>
+                        </label>
+                        <label class="toggle-chip toggle-chip--archive" for="{{ form.archiviert.id_for_label }}">
+                            {{ form.archiviert }}
+                            <i class="bi bi-archive"></i><i class="bi bi-archive-fill"></i>
+                            <span>Archiviert</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section form-grid" id="rezept-fields"{% if form.type.value != "rezept" %} style="display: none;"{% endif %}>
+                <div class="form-field">
+                    <label for="{{ form.calories_kcal_per_100g.id_for_label }}">Kalorien pro 100 g (kcal)</label>
+                    {{ form.calories_kcal_per_100g }}
+                </div>
+                <div class="form-field">
+                    <label for="{{ form.protein_g_per_100g.id_for_label }}">Protein pro 100 g (g)</label>
+                    {{ form.protein_g_per_100g }}
                 </div>
             </div>
 
@@ -74,14 +101,7 @@
             <div class="form-section">
                 <div class="form-field">
                     <label for="{{ form.image.id_for_label }}">Bild</label>
-                    <div class="form-image-row">
-                        {% if dokument.image %}
-                            <img src="{{ dokument.image.url }}" alt="" class="form-image-preview">
-                        {% endif %}
-                        <div class="form-image-input">
-                            {{ form.image }}
-                        </div>
-                    </div>
+                    {{ form.image }}
                 </div>
             </div>
 
@@ -128,10 +148,7 @@
     {% endif %}
 </div>
 
-<datalist id="genre-options">
-    {% for genre in genres %}
-    <option value="{{ genre.name }}">{% endfor %}
-</datalist>
+{{ genres_by_type|json_script:"genres-by-type-data" }}
 
 <script>
 (function () {
@@ -144,15 +161,120 @@
         artikel: {icon: 'bi-newspaper', color: '#0ea5b7'},
         computerspiel: {icon: 'bi-controller', color: '#c2293f'}
     };
+    var genrePlaceholders = {
+        buch: 'z. B. Fantasy',
+        film: 'z. B. Komödie',
+        rezept: 'z. B. Frühstück',
+        notiz: 'z. B. Idee',
+        podcast: 'z. B. True Crime',
+        artikel: 'z. B. Technologie',
+        computerspiel: 'z. B. RTS'
+    };
     var select = document.getElementById('{{ form.type.id_for_label }}');
     var bubble = document.getElementById('form-type-bubble');
+    var genreInput = document.getElementById('{{ form.genre.id_for_label }}');
+    var rezeptFields = document.getElementById('rezept-fields');
+
+    var genresByType = {};
+    var genresDataEl = document.getElementById('genres-by-type-data');
+    if (genresDataEl) {
+        JSON.parse(genresDataEl.textContent).forEach(function (group) {
+            genresByType[group.type] = group.names;
+        });
+    }
+    var genreCombobox = document.querySelector('.genre-combobox');
+    var genreMenu = genreCombobox ? genreCombobox.querySelector('.genre-combobox-menu') : null;
+    var genreToggle = genreCombobox ? genreCombobox.querySelector('.genre-combobox-toggle') : null;
+
+    function filterGenreMenu(query) {
+        if (!genreMenu) return;
+        var q = query.trim().toLowerCase();
+        var items = genreMenu.querySelectorAll('.genre-combobox-item');
+        var hint = genreMenu.querySelector('.genre-combobox-hint');
+        var visible = 0;
+        items.forEach(function (item) {
+            var match = !q || item.textContent.toLowerCase().indexOf(q) !== -1;
+            item.parentElement.style.display = match ? '' : 'none';
+            if (match) visible += 1;
+        });
+        if (!hint) return;
+        if (!items.length) {
+            hint.textContent = 'Noch keine Genres für diesen Typ — einfach eintippen.';
+            hint.style.display = 'block';
+        } else if (!visible) {
+            hint.textContent = 'Kein Treffer — wird als neues Genre gespeichert.';
+            hint.style.display = 'block';
+        } else {
+            hint.style.display = 'none';
+        }
+    }
+
+    function renderGenreMenu(type) {
+        if (!genreMenu) return;
+        var names = genresByType[type] || [];
+        genreMenu.innerHTML = '';
+        names.forEach(function (name) {
+            var li = document.createElement('li');
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'dropdown-item genre-combobox-item';
+            btn.textContent = name;
+            li.appendChild(btn);
+            genreMenu.appendChild(li);
+        });
+        var hint = document.createElement('li');
+        hint.className = 'genre-combobox-hint';
+        genreMenu.appendChild(hint);
+        filterGenreMenu(genreInput ? genreInput.value : '');
+    }
+
+    if (genreCombobox) {
+        genreCombobox.addEventListener('show.bs.dropdown', function () {
+            filterGenreMenu('');
+        });
+    }
+    if (genreMenu) {
+        genreMenu.addEventListener('click', function (e) {
+            var btn = e.target.closest('.genre-combobox-item');
+            if (!btn || !genreInput) return;
+            genreInput.value = btn.textContent;
+            if (window.bootstrap && genreToggle) {
+                bootstrap.Dropdown.getOrCreateInstance(genreToggle).hide();
+            }
+            genreInput.focus();
+        });
+    }
+    if (genreInput) {
+        genreInput.addEventListener('input', function () {
+            filterGenreMenu(genreInput.value);
+        });
+        genreInput.addEventListener('focus', function () {
+            if (window.bootstrap && genreToggle) {
+                bootstrap.Dropdown.getOrCreateInstance(genreToggle).show();
+                setTimeout(function () { genreInput.focus(); }, 0);
+            }
+        });
+    }
+    if (select) {
+        renderGenreMenu(select.value);
+    }
+
     if (!select || !bubble) return;
     var icon = bubble.querySelector('i');
     select.addEventListener('change', function () {
         var meta = typeMeta[select.value];
-        if (!meta) return;
-        bubble.style.setProperty('--accent', meta.color);
-        icon.className = 'bi ' + meta.icon;
+        if (meta) {
+            bubble.style.setProperty('--accent', meta.color);
+            icon.className = 'bi ' + meta.icon;
+        }
+        if (genreInput) {
+            genreInput.value = '';
+            genreInput.setAttribute('placeholder', genrePlaceholders[select.value] || 'z. B. Genre');
+        }
+        renderGenreMenu(select.value);
+        if (rezeptFields) {
+            rezeptFields.style.display = (select.value === 'rezept') ? '' : 'none';
+        }
     });
 })();
 </script>

@@ -14,6 +14,7 @@ from .forms import (
     StatusForm,
     WeeklyGoalReviewForm,
 )
+from .isoweek_utils import next_iso_week, week_date_range
 from .models import WeeklyReview
 from .services import aggregate_week_data, get_or_create_current_review, get_or_create_review
 
@@ -35,12 +36,20 @@ def detail(request, iso_year, iso_week):
     review = get_or_create_review(request.user, iso_year, iso_week)
     week_data = aggregate_week_data(request.user, iso_year, iso_week, review)
 
+    today_iso_year, today_iso_week, _ = timezone.localdate().isocalendar()
+    next_year, next_week = next_iso_week(iso_year, iso_week)
+    next_week_start, _ = week_date_range(next_year, next_week)
+
     context = {
         "review": review,
         "habit_reflection_form": HabitReflectionForm(instance=review),
         "fitness_reflection_form": FitnessReflectionForm(instance=review),
         "new_weekly_goal_form": NewWeeklyGoalForm(instance=review, user=request.user),
         "status_form": StatusForm(instance=review),
+        "is_current_week": (iso_year, iso_week) == (today_iso_year, today_iso_week),
+        "next_iso_year": next_year,
+        "next_iso_week": next_week,
+        "can_go_next": next_week_start <= timezone.localdate(),
         **week_data,
     }
     if week_data["last_week_review"]:

@@ -2,8 +2,10 @@ import calendar
 from datetime import date as date_cls
 from datetime import timedelta
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import F
+from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -18,7 +20,8 @@ from apps.reviews.services import get_current_week_top_priority
 
 from .forms import RoutineItemForm
 from .models import Day, DayRoutineCheck, RoutineItem
-from .services import get_or_create_day
+from .services import get_or_create_day, is_day_editable
+from .streaks import get_streak_context
 from .weather import get_current_weather
 
 DASHBOARD_TODO_LIMIT = 8
@@ -80,7 +83,13 @@ def day_detail(request, date):
     for notiz in recent_notizen:
         notiz.status_pill_class = DOKUMENT_STATUS_PILL[notiz.status]
 
+    geburtstag = request.user.profile.geburtstag
+    is_birthday = bool(
+        geburtstag and geburtstag.month == parsed_date.month and geburtstag.day == parsed_date.day
+    )
+
     context = {
+        "is_birthday": is_birthday,
         "dashboard_todos": dashboard_todos,
         "urgent_projekte": urgent_projekte,
         "favorite_dokumente": favorite_dokumente,
@@ -89,11 +98,13 @@ def day_detail(request, date):
         "morning_checks": morning_checks,
         "evening_checks": evening_checks,
         "is_today": parsed_date == timezone.localdate(),
+        "day_locked": not is_day_editable(parsed_date),
         "weather": get_current_weather(),
         "prev_date": (parsed_date - timedelta(days=1)).isoformat(),
         "next_date": (parsed_date + timedelta(days=1)).isoformat(),
         "can_go_next": (parsed_date + timedelta(days=1)) <= timezone.localdate(),
         **get_habit_tracker_context(request.user, parsed_date),
+        **get_streak_context(request.user),
         "food_entries": food_ctx["entries"],
         "food_totals": food_ctx["totals"],
         "workout_summary": get_workout_day_summary(request.user, parsed_date),
@@ -150,9 +161,10 @@ def history_list(request):
 @require_POST
 @login_required
 def toggle_routine_check(request, date, check_id):
-    check = get_object_or_404(
-        DayRoutineCheck, pk=check_id, day__user=request.user, day__date=date_cls.fromisoformat(date)
-    )
+    parsed_date = date_cls.fromisoformat(date)
+    if not is_day_editable(parsed_date):
+        return HttpResponseForbidden("Dieser Tag ist nicht mehr editierbar.")
+    check = get_object_or_404(DayRoutineCheck, pk=check_id, day__user=request.user, day__date=parsed_date)
     check.checked = not check.checked
     check.checked_at = timezone.now() if check.checked else None
     check.save()
@@ -162,7 +174,10 @@ def toggle_routine_check(request, date, check_id):
 @require_POST
 @login_required
 def save_journal(request, date):
-    day = get_object_or_404(Day, user=request.user, date=date_cls.fromisoformat(date))
+    parsed_date = date_cls.fromisoformat(date)
+    if not is_day_editable(parsed_date):
+        return HttpResponseForbidden("Dieser Tag ist nicht mehr editierbar.")
+    day = get_object_or_404(Day, user=request.user, date=parsed_date)
     day.journal_text = request.POST.get("journal_text", "")
     day.save()
     return render(request, "dailydash/_journal_save_status.html", {"saved_at": timezone.now()})
@@ -211,4 +226,40 @@ def routine_item_deactivate(request, pk):
     item = get_object_or_404(RoutineItem, pk=pk, user=request.user)
     item.active = False
     item.save()
+    messages.success(request, f"Routine-Item '{item.name}' deaktiviert.")
     return redirect("dailydash:routine-item-list")
+
+
+@require_POST
+@login_required
+def routine_item_activate(request, pk):
+    item = get_object_or_404(RoutineItem, pk=pk, user=request.user)
+    item.active = True
+    item.save()
+    messages.success(request, f"Routine-Item '{item.name}' reaktiviert.")
+    return redirect("dailydash:routine-item-list")
+
+
+@require_POST
+@login_required
+def routine_item_delete(request, pk):
+    item = get_object_or_404(RoutineItem, pk=pk, user=request.user)
+    name = item.name
+    item.delete()
+    messages.success(request, f"Routine-Item '{name}' gelöscht.")
+    return redirect("dailydash:routine-item-list")
+
+
+@require_POST
+@login_required
+def routine_item_reorder(request):
+    pks = request.POST.getlist("order[]")
+    items = {item.pk: item for item in RoutineItem.objects.filter(user=request.user, pk__in=pks)}
+    if len(items) != len(pks):
+        return JsonResponse({"ok": False, "error": "Ungültige Einträge."}, status=400)
+    for index, pk in enumerate(pks):
+        item = items[int(pk)]
+        if item.order != index:
+            item.order = index
+            item.save(update_fields=["order"])
+    return JsonResponse({"ok": True})

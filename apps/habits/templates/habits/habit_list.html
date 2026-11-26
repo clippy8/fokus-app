@@ -11,30 +11,6 @@
     </div>
 </div>
 
-<div class="grid">
-    <article>
-        <h3>Daily Habits — {{ today }}</h3>
-        <ul style="list-style: none; padding: 0;">
-            {% for entry in daily_habits %}
-                {% include "habits/_daily_habit_row.html" with habit=entry.habit checked=entry.checked date=today %}
-            {% empty %}
-                <li>Keine Daily Habits angelegt.</li>
-            {% endfor %}
-        </ul>
-    </article>
-    <article>
-        <h3>Weekly Habits — KW {{ iso_week }}/{{ iso_year }}</h3>
-        <ul style="list-style: none; padding: 0;">
-            {% for entry in weekly_habits %}
-                {% include "habits/_weekly_habit_row.html" with habit=entry.habit checked=entry.checked iso_year=iso_year iso_week=iso_week %}
-            {% empty %}
-                <li>Keine Weekly Habits angelegt.</li>
-            {% endfor %}
-        </ul>
-    </article>
-</div>
-
-<h3>Verwaltung</h3>
 <div class="list-card">
     <div class="list-group" style="--accent: #2156c9;">
         <button type="button" class="list-group-header">
@@ -52,11 +28,17 @@
                         <td><span class="list-row-icon"><i class="bi bi-arrow-repeat"></i></span></td>
                         <td><span class="list-row-title">{{ entry.habit.name }}</span></td>
                         <td class="list-row-actions">
-                            <a href="{% url 'habits:edit' pk=entry.habit.pk %}">Bearbeiten</a>
-                            <form method="post" action="{% url 'habits:deactivate' pk=entry.habit.pk %}">
-                                {% csrf_token %}
-                                <button type="submit">Deaktivieren</button>
-                            </form>
+                            <div class="row-actions">
+                                <a href="{% url 'habits:edit' pk=entry.habit.pk %}" class="row-action-icon" title="Bearbeiten" aria-label="Bearbeiten"><i class="bi bi-pencil"></i></a>
+                                <form method="post" action="{% url 'habits:deactivate' pk=entry.habit.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="row-action-icon is-warn" title="Deaktivieren" aria-label="Deaktivieren"><i class="bi bi-pause-circle"></i></button>
+                                </form>
+                                <form method="post" action="{% url 'habits:delete' pk=entry.habit.pk %}" onsubmit="return confirm('Habit \'{{ entry.habit.name|escapejs }}\' wirklich endgültig löschen?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="row-action-icon is-danger" title="Löschen" aria-label="Löschen"><i class="bi bi-trash3"></i></button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                     {% empty %}
@@ -82,11 +64,17 @@
                         <td><span class="list-row-icon"><i class="bi bi-calendar-week"></i></span></td>
                         <td><span class="list-row-title">{{ entry.habit.name }}</span></td>
                         <td class="list-row-actions">
-                            <a href="{% url 'habits:edit' pk=entry.habit.pk %}">Bearbeiten</a>
-                            <form method="post" action="{% url 'habits:deactivate' pk=entry.habit.pk %}">
-                                {% csrf_token %}
-                                <button type="submit">Deaktivieren</button>
-                            </form>
+                            <div class="row-actions">
+                                <a href="{% url 'habits:edit' pk=entry.habit.pk %}" class="row-action-icon" title="Bearbeiten" aria-label="Bearbeiten"><i class="bi bi-pencil"></i></a>
+                                <form method="post" action="{% url 'habits:deactivate' pk=entry.habit.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="row-action-icon is-warn" title="Deaktivieren" aria-label="Deaktivieren"><i class="bi bi-pause-circle"></i></button>
+                                </form>
+                                <form method="post" action="{% url 'habits:delete' pk=entry.habit.pk %}" onsubmit="return confirm('Habit \'{{ entry.habit.name|escapejs }}\' wirklich endgültig löschen?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="row-action-icon is-danger" title="Löschen" aria-label="Löschen"><i class="bi bi-trash3"></i></button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                     {% empty %}

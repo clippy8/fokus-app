@@ -20,25 +20,37 @@
         </button>
         <div class="list-group-body">
             <table class="list-table">
-                <thead><tr><th></th><th>Name</th><th>Aktiv</th><th></th></tr></thead>
-                <tbody>
+                <thead><tr><th></th><th></th><th>Name</th><th>Aktiv</th><th></th></tr></thead>
+                <tbody class="reorder-tbody" data-reorder-group="morning">
                     {% for item in morning_items %}
-                    <tr>
+                    <tr draggable="true" data-id="{{ item.pk }}">
+                        <td class="list-row-drag-handle"><i class="bi bi-grip-vertical"></i></td>
                         <td><span class="list-row-icon"><i class="bi bi-sunrise"></i></span></td>
                         <td><span class="list-row-title">{{ item.name }}</span></td>
                         <td><span class="pill {% if item.active %}pill-success{% else %}pill-neutral{% endif %}">{{ item.active|yesno:"aktiv,inaktiv" }}</span></td>
                         <td class="list-row-actions">
-                            <a href="{% url 'dailydash:routine-item-edit' pk=item.pk %}">Bearbeiten</a>
-                            {% if item.active %}
-                            <form method="post" action="{% url 'dailydash:routine-item-deactivate' pk=item.pk %}">
-                                {% csrf_token %}
-                                <button type="submit">Deaktivieren</button>
-                            </form>
-                            {% endif %}
+                            <div class="row-actions">
+                                <a href="{% url 'dailydash:routine-item-edit' pk=item.pk %}" class="row-action-icon" title="Bearbeiten" aria-label="Bearbeiten"><i class="bi bi-pencil"></i></a>
+                                {% if item.active %}
+                                <form method="post" action="{% url 'dailydash:routine-item-deactivate' pk=item.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="row-action-icon is-warn" title="Deaktivieren" aria-label="Deaktivieren"><i class="bi bi-pause-circle"></i></button>
+                                </form>
+                                {% else %}
+                                <form method="post" action="{% url 'dailydash:routine-item-activate' pk=item.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="row-action-icon is-success" title="Reaktivieren" aria-label="Reaktivieren"><i class="bi bi-play-circle"></i></button>
+                                </form>
+                                {% endif %}
+                                <form method="post" action="{% url 'dailydash:routine-item-delete' pk=item.pk %}" onsubmit="return confirm('Routine-Item \'{{ item.name|escapejs }}\' wirklich endgültig löschen?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="row-action-icon is-danger" title="Löschen" aria-label="Löschen"><i class="bi bi-trash3"></i></button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                     {% empty %}
-                    <tr><td colspan="4" class="list-row-sub">Keine Morgenroutine-Items angelegt.</td></tr>
+                    <tr><td colspan="5" class="list-row-sub">Keine Morgenroutine-Items angelegt.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
@@ -53,29 +65,101 @@
         </button>
         <div class="list-group-body">
             <table class="list-table">
-                <thead><tr><th></th><th>Name</th><th>Aktiv</th><th></th></tr></thead>
-                <tbody>
+                <thead><tr><th></th><th></th><th>Name</th><th>Aktiv</th><th></th></tr></thead>
+                <tbody class="reorder-tbody" data-reorder-group="evening">
                     {% for item in evening_items %}
-                    <tr>
+                    <tr draggable="true" data-id="{{ item.pk }}">
+                        <td class="list-row-drag-handle"><i class="bi bi-grip-vertical"></i></td>
                         <td><span class="list-row-icon"><i class="bi bi-moon-stars"></i></span></td>
                         <td><span class="list-row-title">{{ item.name }}</span></td>
                         <td><span class="pill {% if item.active %}pill-success{% else %}pill-neutral{% endif %}">{{ item.active|yesno:"aktiv,inaktiv" }}</span></td>
                         <td class="list-row-actions">
-                            <a href="{% url 'dailydash:routine-item-edit' pk=item.pk %}">Bearbeiten</a>
-                            {% if item.active %}
-                            <form method="post" action="{% url 'dailydash:routine-item-deactivate' pk=item.pk %}">
-                                {% csrf_token %}
-                                <button type="submit">Deaktivieren</button>
-                            </form>
-                            {% endif %}
+                            <div class="row-actions">
+                                <a href="{% url 'dailydash:routine-item-edit' pk=item.pk %}" class="row-action-icon" title="Bearbeiten" aria-label="Bearbeiten"><i class="bi bi-pencil"></i></a>
+                                {% if item.active %}
+                                <form method="post" action="{% url 'dailydash:routine-item-deactivate' pk=item.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="row-action-icon is-warn" title="Deaktivieren" aria-label="Deaktivieren"><i class="bi bi-pause-circle"></i></button>
+                                </form>
+                                {% else %}
+                                <form method="post" action="{% url 'dailydash:routine-item-activate' pk=item.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="row-action-icon is-success" title="Reaktivieren" aria-label="Reaktivieren"><i class="bi bi-play-circle"></i></button>
+                                </form>
+                                {% endif %}
+                                <form method="post" action="{% url 'dailydash:routine-item-delete' pk=item.pk %}" onsubmit="return confirm('Routine-Item \'{{ item.name|escapejs }}\' wirklich endgültig löschen?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="row-action-icon is-danger" title="Löschen" aria-label="Löschen"><i class="bi bi-trash3"></i></button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                     {% empty %}
-                    <tr><td colspan="4" class="list-row-sub">Keine Abendroutine-Items angelegt.</td></tr>
+                    <tr><td colspan="5" class="list-row-sub">Keine Abendroutine-Items angelegt.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
     </div>
 </div>
+
+<script>
+(function () {
+    function getCookie(name) {
+        var match = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+        return match ? decodeURIComponent(match.pop()) : '';
+    }
+    var csrftoken = getCookie('csrftoken');
+    var draggedRow = null;
+
+    document.querySelectorAll('.reorder-tbody').forEach(function (tbody) {
+        tbody.addEventListener('dragstart', function (e) {
+            var row = e.target.closest('tr[draggable="true"]');
+            if (!row) return;
+            draggedRow = row;
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', row.dataset.id);
+            row.classList.add('is-dragging');
+        });
+
+        tbody.addEventListener('dragover', function (e) {
+            if (!draggedRow || !tbody.contains(draggedRow)) return;
+            e.preventDefault();
+            var row = e.target.closest('tr[draggable="true"]');
+            if (!row || row === draggedRow) return;
+            var rect = row.getBoundingClientRect();
+            var after = (e.clientY - rect.top) > rect.height / 2;
+            tbody.insertBefore(draggedRow, after ? row.nextSibling : row);
+        });
+
+        tbody.addEventListener('drop', function (e) {
+            e.preventDefault();
+        });
+
+        tbody.addEventListener('dragend', function () {
+            if (draggedRow) draggedRow.classList.remove('is-dragging');
+            draggedRow = null;
+
+            var ids = Array.prototype.map.call(
+                tbody.querySelectorAll('tr[data-id]'),
+                function (row) { return row.dataset.id; }
+            );
+            if (!ids.length) return;
+            var body = ids.map(function (id) { return 'order[]=' + encodeURIComponent(id); }).join('&');
+            fetch('{% url "dailydash:routine-item-reorder" %}', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrftoken,
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: body,
+            }).then(function (response) {
+                if (!response.ok) {
+                    alert('Reihenfolge konnte nicht gespeichert werden.');
+                }
+            });
+        });
+    });
+})();
+</script>
 {% endblock %}

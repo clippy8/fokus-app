@@ -12,6 +12,9 @@ urlpatterns = [
     path("history/", views.history_list, name="history"),
     path("routine-items/", views.routine_item_list, name="routine-item-list"),
     path("routine-items/add/", views.routine_item_add, name="routine-item-add"),
+    path("routine-items/reorder/", views.routine_item_reorder, name="routine-item-reorder"),
     path("routine-items/<int:pk>/edit/", views.routine_item_edit, name="routine-item-edit"),
     path("routine-items/<int:pk>/deactivate/", views.routine_item_deactivate, name="routine-item-deactivate"),
+    path("routine-items/<int:pk>/activate/", views.routine_item_activate, name="routine-item-activate"),
+    path("routine-items/<int:pk>/delete/", views.routine_item_delete, name="routine-item-delete"),
 ]

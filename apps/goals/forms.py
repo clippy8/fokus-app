@@ -103,15 +103,20 @@ class ProjektCreateForm(forms.ModelForm):
         model = Projekt
         fields = ["meilenstein", "title", "description", "next_step", "start_date", "end_date", "status"]
         widgets = {
+            "title": forms.TextInput(
+                attrs={"class": "form-title-input", "placeholder": "Neues Projekt", "autofocus": True}
+            ),
             **DATE_WIDGETS,
             "description": forms.Textarea(attrs={"rows": 3}),
         }
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["meilenstein"].queryset = Meilenstein.objects.filter(
-            jahresziel__user=user, jahresziel__archived=False
-        ).select_related("jahresziel")
+        queryset = Meilenstein.objects.filter(jahresziel__user=user, jahresziel__archived=False)
+        instance = kwargs.get("instance")
+        if instance and instance.pk and instance.meilenstein_id not in queryset.values_list("pk", flat=True):
+            queryset = Meilenstein.objects.filter(pk=instance.meilenstein_id) | queryset
+        self.fields["meilenstein"].queryset = queryset.select_related("jahresziel")
         self.fields["meilenstein"].label_from_instance = lambda m: f"{m.jahresziel.title} › {m.title}"
 
 
@@ -134,6 +139,17 @@ class TodoForm(forms.ModelForm):
     class Meta:
         model = Todo
         fields = ["title", "description", "due_date", "projekt"]
+        labels = {
+            "description": "Beschreibung",
+            "due_date": "Fällig am",
+        }
+        widgets = {
+            "title": forms.TextInput(
+                attrs={"class": "form-title-input", "placeholder": "Neues ToDo", "autofocus": True}
+            ),
+            "description": forms.Textarea(attrs={"rows": 3}),
+            "due_date": forms.DateInput(attrs={"type": "date"}, format=ISO_DATE_FORMAT),
+        }
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)

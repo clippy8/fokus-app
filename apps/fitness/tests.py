@@ -1,3 +1,5 @@
+from datetime import date, timedelta
+
 from django.contrib.auth.models import User
 from django.db import IntegrityError, transaction
 from django.test import TestCase
@@ -7,8 +9,10 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from apps.dailydash.services import get_or_create_day
+from apps.dailydash.streaks import compute_sport_streak
+from apps.dokumente.models import Dokument
 
-from .models import Exercise, ExerciseCategory, FoodLogEntry, Recipe, WorkoutSet
+from .models import Exercise, ExerciseCategory, FoodLogEntry, WorkoutSet
 
 
 class ExerciseTests(TestCase):
@@ -104,6 +108,104 @@ class WorkoutDayViewTests(TestCase):
         self.client.post(self.url, data)
         self.assertEqual(WorkoutSet.objects.filter(exercise=self.leg_press, day=day).count(), 2)
 
+    def test_post_blocked_for_old_day(self):
+        old_date = (timezone.localdate() - timedelta(days=3)).isoformat()
+        url = reverse("fitness:workout-day", kwargs={"date": old_date})
+        data = {
+            "categories": [str(self.beine.id)],
+            "exercises": [str(self.leg_press.id)],
+            f"ex{self.leg_press.id}-TOTAL_FORMS": "1",
+            f"ex{self.leg_press.id}-INITIAL_FORMS": "0",
+            f"ex{self.leg_press.id}-MIN_NUM_FORMS": "0",
+            f"ex{self.leg_press.id}-MAX_NUM_FORMS": "1000",
+            f"ex{self.leg_press.id}-0-reps": "10",
+            f"ex{self.leg_press.id}-0-weight_kg": "50",
+        }
+        response = self.client.post(url, data)
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(WorkoutSet.objects.filter(user=self.user, exercise=self.leg_press).exists())
+
+    def test_group_delete_blocked_for_old_day(self):
+        old_date = timezone.localdate() - timedelta(days=3)
+        day = get_or_create_day(self.user, old_date)
+        workout_set = WorkoutSet.objects.create(user=self.user, exercise=self.leg_press, day=day, set_number=1, reps=10)
+        response = self.client.post(
+            reverse("fitness:workout-group-delete", kwargs={"date": old_date.isoformat(), "exercise_id": self.leg_press.id})
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(WorkoutSet.objects.filter(pk=workout_set.pk).exists())
+
+    def test_group_delete_allowed_for_yesterday(self):
+        yesterday = timezone.localdate() - timedelta(days=1)
+        day = get_or_create_day(self.user, yesterday)
+        workout_set = WorkoutSet.objects.create(user=self.user, exercise=self.leg_press, day=day, set_number=1, reps=10)
+        response = self.client.post(
+            reverse("fitness:workout-group-delete", kwargs={"date": yesterday.isoformat(), "exercise_id": self.leg_press.id})
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(WorkoutSet.objects.filter(pk=workout_set.pk).exists())
+
+
+class SportStreakTests(TestCase):
+    """
+    today = Wed 2026-11-25 (ISO week 48). Walking backward from yesterday:
+    Tue 11-24 (w48), Mon 11-23 (w48), Sun 11-22 (w47), Sat 11-21 (w47), Fri 11-20 (w47), ...
+    so each scenario below crosses exactly one ISO-week boundary (w48 -> w47) within a few days.
+    """
+
+    def setUp(self):
+        self.user = User.objects.create_user(username="grace", password="pw")
+        self.exercise = Exercise.objects.create(user=self.user, name="Kniebeuge")
+        self.today = date(2026, 11, 25)
+
+    def _log_workout(self, d):
+        day = get_or_create_day(self.user, d)
+        WorkoutSet.objects.create(user=self.user, exercise=self.exercise, day=day, set_number=1, reps=5)
+
+    def test_no_activity_ever_gives_zero_streak(self):
+        # A rest-day "Joker" only protects an otherwise-active streak - with zero workout
+        # history at all there is nothing to protect, so the streak must be 0, not a phantom
+        # value from unused weekly allowances.
+        result = compute_sport_streak(self.user, today=self.today)
+        self.assertEqual(result["length"], 0)
+        self.assertFalse(result["today_secured"])
+
+    def test_stale_old_activity_does_not_create_phantom_streak(self):
+        # A single workout 60 days ago is far too stale to anchor any Joker for the days
+        # right before "today" - the streak must read 0, not quietly resurrect itself.
+        self._log_workout(self.today - timedelta(days=60))
+        result = compute_sport_streak(self.user, today=self.today)
+        self.assertEqual(result["length"], 0)
+
+    def test_workout_mid_week_does_not_consume_a_joker(self):
+        # Only Sun 11-22 (w47) has a workout. Tue/Mon (w48) use up w48's 2 jokers. Sun is a real
+        # hit (doesn't touch w47's budget). Sat/Fri (w47) then use w47's 2 jokers. Thu (w47) is
+        # the 3rd miss in w47 and breaks it.
+        self._log_workout(self.today - timedelta(days=3))
+        result = compute_sport_streak(self.user, today=self.today)
+        self.assertEqual(result["length"], 5)
+
+    def test_consecutive_workout_days_across_week_boundary(self):
+        # Tue, Mon (w48) are real workouts. Sun, Sat (w47) use w47's 2 jokers. Fri (w47) is the
+        # 3rd miss in w47 and breaks it.
+        self._log_workout(self.today - timedelta(days=1))
+        self._log_workout(self.today - timedelta(days=2))
+        result = compute_sport_streak(self.user, today=self.today)
+        self.assertEqual(result["length"], 4)
+
+    def test_today_secured_reflects_workout_set_today(self):
+        self._log_workout(self.today)
+        result = compute_sport_streak(self.user, today=self.today)
+        self.assertTrue(result["today_secured"])
+
+    def test_today_not_required_for_confirmed_length(self):
+        self._log_workout(self.today - timedelta(days=1))
+        self._log_workout(self.today - timedelta(days=2))
+        self._log_workout(self.today - timedelta(days=3))
+        result = compute_sport_streak(self.user, today=self.today)
+        self.assertEqual(result["length"], 5)
+        self.assertFalse(result["today_secured"])
+
 
 class RecipeAndFoodLogTests(TestCase):
     def setUp(self):
@@ -111,22 +213,13 @@ class RecipeAndFoodLogTests(TestCase):
         self.client.force_login(self.user)
         self.today = timezone.localdate().isoformat()
 
-    def test_recipe_add(self):
-        response = self.client.post(
-            reverse("fitness:recipe-add"),
-            {
-                "name": "Haferflocken",
-                "text": "Haferflocken mit Milch",
-                "calories_kcal_per_100g": 350,
-                "protein_g_per_100g": "15.0",
-            },
-        )
-        self.assertEqual(response.status_code, 302)
-        self.assertTrue(Recipe.objects.filter(user=self.user, name="Haferflocken").exists())
-
     def test_food_entry_independent_of_recipe_values(self):
-        recipe = Recipe.objects.create(
-            user=self.user, name="Shake", calories_kcal_per_100g=200, protein_g_per_100g="30.0"
+        recipe = Dokument.objects.create(
+            user=self.user,
+            type=Dokument.REZEPT,
+            title="Shake",
+            calories_kcal_per_100g=200,
+            protein_g_per_100g="30.0",
         )
         response = self.client.post(
             reverse("fitness:food-entry-add", kwargs={"date": self.today}),

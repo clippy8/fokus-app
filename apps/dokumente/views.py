@@ -1,6 +1,5 @@
 from itertools import groupby
 
-from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -8,9 +7,7 @@ from django.urls import reverse
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
-from apps.goals.models import Meilenstein, Projekt
-
-from .forms import DokumentForm, NotizConvertForm, NotizeintragForm
+from .forms import DokumentForm, NotizeintragForm
 from .models import Dokument, Genre, Notizeintrag
 
 TYPE_META = {
@@ -30,6 +27,34 @@ STATUS_PILL = {
 }
 
 DEFAULT_TYPE_META = {"icon": "bi-journal-plus", "color": "#6b7280"}
+
+GENRE_PLACEHOLDERS = {
+    Dokument.BUCH: "z. B. Fantasy",
+    Dokument.FILM: "z. B. Komödie",
+    Dokument.REZEPT: "z. B. Frühstück",
+    Dokument.NOTIZ: "z. B. Idee",
+    Dokument.PODCAST: "z. B. True Crime",
+    Dokument.ARTIKEL: "z. B. Technologie",
+    Dokument.COMPUTERSPIEL: "z. B. RTS",
+}
+
+DEFAULT_GENRE_PLACEHOLDER = "z. B. Genre"
+
+
+def _genres_by_type(user):
+    return [
+        {
+            "type": type_value,
+            "names": list(Genre.objects.filter(user=user, type=type_value).values_list("name", flat=True)),
+        }
+        for type_value, _ in Dokument.TYPE_CHOICES
+    ]
+
+
+def _apply_genre_widget(form, current_type):
+    form.fields["genre"].widget.attrs["placeholder"] = GENRE_PLACEHOLDERS.get(
+        current_type, DEFAULT_GENRE_PLACEHOLDER
+    )
 
 
 @login_required
@@ -78,6 +103,7 @@ def dokument_list(request):
         "selected_status": selected_status,
         "favorite_only": favorite_only,
         "show_archived": show_archived,
+        "next": request.get_full_path(),
     }
     return render(request, "dokumente/dokument_list.html", context)
 
@@ -96,9 +122,14 @@ def dokument_add(request):
         if preselected_type in dict(Dokument.TYPE_CHOICES):
             initial["type"] = preselected_type
         form = DokumentForm(user=request.user, initial=initial)
-    genres = Genre.objects.filter(user=request.user)
-    form_type_meta = TYPE_META.get(form["type"].value(), DEFAULT_TYPE_META)
-    context = {"form": form, "genres": genres, "form_type_meta": form_type_meta, "next": next_url}
+    current_type = form["type"].value()
+    _apply_genre_widget(form, current_type)
+    context = {
+        "form": form,
+        "genres_by_type": _genres_by_type(request.user),
+        "form_type_meta": TYPE_META.get(current_type, DEFAULT_TYPE_META),
+        "next": next_url,
+    }
     return render(request, "dokumente/dokument_form.html", context)
 
 
@@ -113,14 +144,15 @@ def dokument_edit(request, pk):
             return redirect(next_url)
     else:
         form = DokumentForm(instance=dokument, user=request.user)
-    genres = Genre.objects.filter(user=request.user)
+    current_type = form["type"].value()
+    _apply_genre_widget(form, current_type)
     context = {
         "form": form,
         "dokument": dokument,
-        "genres": genres,
+        "genres_by_type": _genres_by_type(request.user),
         "notizeintraege": dokument.notizeintraege.all(),
         "notizeintrag_form": NotizeintragForm(),
-        "form_type_meta": TYPE_META.get(form["type"].value(), DEFAULT_TYPE_META),
+        "form_type_meta": TYPE_META.get(current_type, DEFAULT_TYPE_META),
         "next": next_url,
     }
     return render(request, "dokumente/dokument_form.html", context)
@@ -173,40 +205,5 @@ def notizeintrag_download(request, pk):
     dateiname = slugify(dokument.title) or "notizen"
     response["Content-Disposition"] = f'attachment; filename="{dateiname}-notizen.txt"'
     return response
-
-
-@login_required
-def notiz_convert(request, pk):
-    dokument = get_object_or_404(Dokument, pk=pk, user=request.user, type=Dokument.NOTIZ)
-    next_url = request.POST.get("next") or request.GET.get("next") or reverse("dokumente:list")
-
-    if not Meilenstein.objects.filter(jahresziel__user=request.user, jahresziel__archived=False).exists():
-        messages.error(
-            request,
-            "Lege zuerst ein Jahresziel mit Meilenstein an, bevor du eine Notiz in ein Projekt umwandelst.",
-        )
-        return redirect(next_url)
-
-    if request.method == "POST":
-        form = NotizConvertForm(request.POST, user=request.user)
-        if form.is_valid():
-            cd = form.cleaned_data
-            Projekt.objects.create(
-                meilenstein=cd["meilenstein"],
-                title=cd["title"],
-                description=cd["description"],
-                next_step=cd["next_step"],
-            )
-            dokument.delete()
-            return redirect(request.POST.get("next") or reverse("goals:projekt-timeline"))
-    else:
-        form = NotizConvertForm(
-            user=request.user, initial={"title": dokument.title, "description": dokument.comment}
-        )
-    return render(
-        request,
-        "dokumente/notiz_convert.html",
-        {"form": form, "dokument": dokument, "next": next_url},
-    )
 
 

@@ -7,7 +7,10 @@ class GenreField(serializers.SlugRelatedField):
     def to_internal_value(self, data):
         if not data:
             return None
-        return Genre.get_or_create_by_name(self.context["request"].user, data)
+        doc_type = self.parent.initial_data.get("type") if self.parent else None
+        if not doc_type and self.parent is not None and getattr(self.parent, "instance", None):
+            doc_type = self.parent.instance.type
+        return Genre.get_or_create_by_name(self.context["request"].user, doc_type, data)
 
 
 class DokumentSerializer(serializers.ModelSerializer):

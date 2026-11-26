@@ -1,18 +1,31 @@
-<div class="idea-row">
+<div class="field-row">
     {{ form.id }}
     {% if form.instance.pk %}<span style="display:none;">{{ form.DELETE }}</span>{% endif %}
     {% if form.non_field_errors %}
-        <p style="color: var(--pico-del-color);">{{ form.non_field_errors|join:", " }}</p>
+        <div class="form-field-error">{{ form.non_field_errors|join:", " }}</div>
     {% endif %}
-    <div class="grid">
-        {{ form.title }}
-        {{ form.next_step }}
+    <div style="flex: 1; display: flex; flex-direction: column; gap: 0.75rem;">
+        <div class="form-grid">
+            <div class="form-field" style="margin-bottom: 0;">
+                <label for="{{ form.title.id_for_label }}">Idee</label>
+                {{ form.title }}
+                {% if form.title.errors %}<div class="form-field-error">{{ form.title.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="form-field" style="margin-bottom: 0;">
+                <label for="{{ form.next_step.id_for_label }}">Nächster Schritt</label>
+                {{ form.next_step }}
+            </div>
+        </div>
+        <div class="form-grid">
+            <div class="form-field" style="margin-bottom: 0;">
+                <label for="{{ form.start_date.id_for_label }}">{{ form.start_date.label }}</label>
+                {{ form.start_date }}
+            </div>
+            <div class="form-field" style="margin-bottom: 0;">
+                <label for="{{ form.end_date.id_for_label }}">{{ form.end_date.label }}</label>
+                {{ form.end_date }}
+            </div>
+        </div>
     </div>
-    {{ form.title.errors }}
-    <div class="grid">
-        <label>Von {{ form.start_date }}</label>
-        <label>Bis {{ form.end_date }}</label>
-    </div>
-    <button type="button" class="remove-idea-btn secondary">Entfernen</button>
-    <hr>
+    <button type="button" class="remove-idea-btn row-action-icon is-danger" title="Entfernen" aria-label="Entfernen"><i class="bi bi-trash3"></i></button>
 </div>

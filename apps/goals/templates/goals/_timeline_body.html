@@ -1,10 +1,13 @@
 <section id="unscheduled-tray">
-    <h3>Noch nicht eingeplant</h3>
+    <div class="dash-subheading" style="margin: 0 0 0.75rem;">Noch nicht eingeplant</div>
     <div id="tray-items">
         {% for p in unscheduled %}
-            <div class="tray-item" draggable="true" data-id="{{ p.id }}">{{ p.title }}</div>
+            <div class="tray-item" draggable="true" data-id="{{ p.id }}">
+                <i class="bi bi-grip-vertical"></i>{{ p.title }}
+                <a class="tray-item-edit" href="{% url 'goals:projekt-edit' pk=p.id %}" draggable="false" title="Bearbeiten"><i class="bi bi-pencil"></i></a>
+            </div>
         {% empty %}
-            <p><small>Alle Projekte sind eingeplant.</small></p>
+            <p class="dash-empty" style="margin: 0;">Alle Projekte sind eingeplant.</p>
         {% endfor %}
     </div>
 </section>
@@ -30,7 +33,7 @@
             {% for bar in bars %}
                 {% include "goals/_timeline_row.html" %}
             {% empty %}
-                <p><small>Noch keine eingeplanten Projekte — ziehe eins aus der Liste oben hierher.</small></p>
+                <p class="dash-empty" style="padding: 1rem;">Noch keine eingeplanten Projekte — ziehe eins aus der Liste oben hierher.</p>
             {% endfor %}
         </div>
     </div>

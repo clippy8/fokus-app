@@ -1,11 +1,12 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
+from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from apps.dailydash.services import get_or_create_day
+from apps.dailydash.services import get_or_create_day, is_day_editable
 
 from .forms import HabitForm
 from .models import DailyHabitCheck, Habit, WeeklyHabitCheck
@@ -23,6 +24,8 @@ def habit_list(request):
 def toggle_daily(request, pk, date):
     habit = get_object_or_404(Habit, pk=pk, user=request.user)
     parsed_date = timezone.datetime.fromisoformat(date).date()
+    if not is_day_editable(parsed_date):
+        return HttpResponseForbidden("Dieser Tag ist nicht mehr editierbar.")
     day = get_or_create_day(request.user, parsed_date)
     check, created = DailyHabitCheck.objects.get_or_create(habit=habit, day=day)
     if not created:
@@ -62,7 +65,7 @@ def habit_add(request):
             else:
                 return redirect("habits:list")
     else:
-        form = HabitForm()
+        form = HabitForm(initial={"frequency": Habit.DAILY})
     return render(request, "habits/habit_form.html", {"form": form})
 
 
@@ -90,4 +93,14 @@ def habit_deactivate(request, pk):
     habit.active = False
     habit.save()
     messages.success(request, f"Habit '{habit.name}' deaktiviert.")
+    return redirect("habits:list")
+
+
+@require_POST
+@login_required
+def habit_delete(request, pk):
+    habit = get_object_or_404(Habit, pk=pk, user=request.user)
+    name = habit.name
+    habit.delete()
+    messages.success(request, f"Habit '{name}' gelöscht.")
     return redirect("habits:list")

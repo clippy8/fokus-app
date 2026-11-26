@@ -3,11 +3,48 @@
 {% block title %}Todo — Fokus App{% endblock %}
 
 {% block content %}
-<h1>{% if todo %}Todo bearbeiten{% else %}Neues Todo{% endif %}</h1>
-<form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Speichern</button>
-    <a href="{% url 'goals:todo-list' %}" role="button" class="secondary">Abbrechen</a>
-</form>
+<div class="form-page">
+    <a href="{% url 'goals:todo-list' %}" class="form-back"><i class="bi bi-arrow-left"></i> Zurück zu ToDos</a>
+
+    <div class="form-card">
+        {% if form.non_field_errors %}
+            <div class="form-field-error" style="margin-bottom: 1rem;">{{ form.non_field_errors|join:", " }}</div>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+
+            <div class="form-title-row">
+                <span class="form-title-icon" style="--accent: #2156c9;"><i class="bi bi-check2-square"></i></span>
+                <div style="flex-grow: 1;">
+                    {{ form.title }}
+                    {% if form.title.errors %}<div class="form-field-error">{{ form.title.errors|join:", " }}</div>{% endif %}
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-field" style="grid-column: 1 / -1;">
+                    <label for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>
+                    {{ form.description }}
+                    {% if form.description.errors %}<div class="form-field-error">{{ form.description.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="{{ form.due_date.id_for_label }}">{{ form.due_date.label }}</label>
+                    {{ form.due_date }}
+                    {% if form.due_date.errors %}<div class="form-field-error">{{ form.due_date.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="{{ form.projekt.id_for_label }}">{{ form.projekt.label }}</label>
+                    {{ form.projekt }}
+                    {% if form.projekt.errors %}<div class="form-field-error">{{ form.projekt.errors|join:", " }}</div>{% endif %}
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit">Speichern</button>
+                <a href="{% url 'goals:todo-list' %}" role="button" class="secondary">Abbrechen</a>
+            </div>
+        </form>
+    </div>
+</div>
 {% endblock %}

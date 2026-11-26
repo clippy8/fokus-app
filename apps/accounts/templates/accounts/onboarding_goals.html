@@ -3,123 +3,147 @@
 {% block title %}Deine Jahresziele — Fokus App{% endblock %}
 
 {% block content %}
-<p><small>Schritt 2 — Deine Jahresziele</small></p>
-<h1>Wer möchtest du in einem Jahr sein?</h1>
+<div style="max-width: 820px; margin: 0 auto;">
+    <span class="pill pill-neutral">Schritt 2 von 5</span>
+    <div class="progress-bar" style="margin: 0.75rem 0 1.25rem;"><span style="width: {% widthratio 2 5 100 %}%;"></span></div>
+    <h1>Wer möchtest du in einem Jahr sein?</h1>
 
-<article>
-    <p>
-        Lege jetzt genau <strong>drei Jahresziele</strong> fest. Das sind die Ziele, an denen du dich
-        dieses Jahr messen willst — nicht irgendwelche guten Vorsätze, sondern Ziele, bei denen du am
-        Jahresende klar sagen kannst: <em>erreicht</em> oder <em>nicht erreicht</em>.
-    </p>
-    <p>
-        Der <strong>Titel</strong> darf dabei ruhig groß und allgemein klingen, zum Beispiel
-        <strong>"Sportlich werden"</strong>. Entscheidend ist, dass du in der <strong>Beschreibung</strong>
-        eindeutig festlegst, was das konkret heißt — zum Beispiel <strong>"100 Liegestütze am Stück
-        schaffen"</strong> oder <strong>"ein Sixpack bekommen"</strong>. So weißt du im Dezember genau, ob
-        du das Ziel erreicht hast.
-    </p>
-    <p>Ein paar Beispiele aus verschiedenen Lebensbereichen, zur Inspiration:</p>
-    <ul>
-        <li>
-            <strong>Privates &amp; Soziales</strong>
-            <ul>
-                <li>ein Zimmer komplett renovieren</li>
-                <li>ein Familienfest mit mindestens 20 Gästen organisieren</li>
-                <li>einen Tanzkurs bis zum Abschluss durchziehen</li>
-            </ul>
-        </li>
-        <li>
-            <strong>Beruf</strong>
-            <ul>
-                <li>eine Beförderung erreichen</li>
-                <li>eine Zertifizierung abschließen</li>
-                <li>in einen neuen Job wechseln</li>
-            </ul>
-        </li>
-        <li>
-            <strong>Schule &amp; Studium</strong>
-            <ul>
-                <li>einen bestimmten Notenschnitt erreichen</li>
-                <li>ein Praktikum absolvieren</li>
-                <li>ein Auslandssemester organisieren</li>
-            </ul>
-        </li>
-        <li>
-            <strong>Selbständigkeit</strong>
-            <ul>
-                <li>ein Nebenprojekt starten</li>
-                <li>einen bestimmten Umsatz erreichen</li>
-            </ul>
-        </li>
-        <li>
-            <strong>Gesundheit</strong>
-            <ul>
-                <li>ein Zielgewicht erreichen und halten</li>
-                <li>eine sportliche Leistung schaffen</li>
-            </ul>
-        </li>
-        <li>
-            <strong>Finanzen</strong>
-            <ul>
-                <li>ein Sparziel erreichen</li>
-                <li>laufende Ausgaben um einen festen Betrag senken</li>
-            </ul>
-        </li>
-        <li>
-            <strong>Freizeit</strong>
-            <ul>
-                <li>eine neue Sportart bis zu einem bestimmten Level lernen</li>
-                <li>ein eigenes Projekt öffentlich zeigen</li>
-            </ul>
-        </li>
-    </ul>
-    <p>
-        Zu jedem Ziel legst du außerdem fest: <strong>von wann bis wann</strong> es laufen soll, sowie einen
-        messbaren <strong>Start</strong>-, <strong>Stand</strong>- und <strong>Ziel</strong>-Wert — daraus
-        wird dein Fortschritt in Prozent berechnet. Beispiel "Einkommen verdoppeln": Start 1500, Ziel 3000 —
-        dein aktueller Stand wandert von Start Richtung Ziel. Das funktioniert auch umgekehrt, wenn der
-        Zielwert kleiner als der Startwert ist: Beispiel "Zielgewicht erreichen": Start 100 (aktuelles
-        Gewicht), Ziel 70 — dein Fortschritt steigt trotzdem von 0 % auf 100 %, während der Stand von 100
-        auf 70 sinkt. Für Ziele ohne Zahl reicht Start 0 und Ziel 1.
-    </p>
-</article>
+    <div class="dash-card">
+        <p>
+            Lege jetzt genau <strong>drei Jahresziele</strong> fest. Das sind die Ziele, an denen du dich
+            dieses Jahr messen willst — nicht irgendwelche guten Vorsätze, sondern Ziele, bei denen du am
+            Jahresende klar sagen kannst: <em>erreicht</em> oder <em>nicht erreicht</em>.
+        </p>
+        <p>
+            Der <strong>Titel</strong> darf dabei ruhig groß und allgemein klingen, zum Beispiel
+            „Sportlich werden“. Entscheidend ist, dass du in der <strong>Beschreibung</strong>
+            eindeutig festlegst, was das konkret heißt — zum Beispiel „100 Liegestütze am Stück
+            schaffen“ oder „ein Sixpack bekommen“. So weißt du im Dezember genau, ob du das Ziel erreicht hast.
+        </p>
 
-<form method="post">
-    {% csrf_token %}
-    {{ formset.management_form }}
-    {% if formset.non_form_errors %}
-        <p style="color: var(--pico-del-color);">{{ formset.non_form_errors|join:", " }}</p>
-    {% endif %}
-    {% for form in formset %}
-        <article>
+        <div class="dash-subheading">Beispiele zur Inspiration</div>
+        <div class="form-grid">
+            <div>
+                <div class="chart-tile-label">Privates &amp; Soziales</div>
+                <ul style="padding-left: 1.1rem; margin: 0; font-size: 0.82rem; color: var(--pico-muted-color);">
+                    <li>ein Zimmer komplett renovieren</li>
+                    <li>ein Familienfest mit mindestens 20 Gästen organisieren</li>
+                    <li>einen Tanzkurs bis zum Abschluss durchziehen</li>
+                </ul>
+            </div>
+            <div>
+                <div class="chart-tile-label">Beruf</div>
+                <ul style="padding-left: 1.1rem; margin: 0; font-size: 0.82rem; color: var(--pico-muted-color);">
+                    <li>eine Beförderung erreichen</li>
+                    <li>eine Zertifizierung abschließen</li>
+                    <li>in einen neuen Job wechseln</li>
+                </ul>
+            </div>
+            <div>
+                <div class="chart-tile-label">Schule &amp; Studium</div>
+                <ul style="padding-left: 1.1rem; margin: 0; font-size: 0.82rem; color: var(--pico-muted-color);">
+                    <li>einen bestimmten Notenschnitt erreichen</li>
+                    <li>ein Praktikum absolvieren</li>
+                    <li>ein Auslandssemester organisieren</li>
+                </ul>
+            </div>
+            <div>
+                <div class="chart-tile-label">Selbständigkeit</div>
+                <ul style="padding-left: 1.1rem; margin: 0; font-size: 0.82rem; color: var(--pico-muted-color);">
+                    <li>ein Nebenprojekt starten</li>
+                    <li>einen bestimmten Umsatz erreichen</li>
+                </ul>
+            </div>
+            <div>
+                <div class="chart-tile-label">Gesundheit</div>
+                <ul style="padding-left: 1.1rem; margin: 0; font-size: 0.82rem; color: var(--pico-muted-color);">
+                    <li>ein Zielgewicht erreichen und halten</li>
+                    <li>eine sportliche Leistung schaffen</li>
+                </ul>
+            </div>
+            <div>
+                <div class="chart-tile-label">Finanzen</div>
+                <ul style="padding-left: 1.1rem; margin: 0; font-size: 0.82rem; color: var(--pico-muted-color);">
+                    <li>ein Sparziel erreichen</li>
+                    <li>laufende Ausgaben um einen festen Betrag senken</li>
+                </ul>
+            </div>
+            <div>
+                <div class="chart-tile-label">Freizeit</div>
+                <ul style="padding-left: 1.1rem; margin: 0; font-size: 0.82rem; color: var(--pico-muted-color);">
+                    <li>eine neue Sportart bis zu einem bestimmten Level lernen</li>
+                    <li>ein eigenes Projekt öffentlich zeigen</li>
+                </ul>
+            </div>
+        </div>
+
+        <p style="margin-top: 1.25rem;">
+            Zu jedem Ziel legst du außerdem fest: <strong>von wann bis wann</strong> es laufen soll, sowie einen
+            messbaren <strong>Start</strong>-, <strong>Stand</strong>- und <strong>Ziel</strong>-Wert — daraus
+            wird dein Fortschritt in Prozent berechnet. Beispiel „Einkommen verdoppeln“: Start 1500, Ziel 3000 —
+            dein aktueller Stand wandert von Start Richtung Ziel. Das funktioniert auch umgekehrt, wenn der
+            Zielwert kleiner als der Startwert ist: Beispiel „Zielgewicht erreichen“: Start 100 (aktuelles
+            Gewicht), Ziel 70 — dein Fortschritt steigt trotzdem von 0&nbsp;% auf 100&nbsp;%, während der Stand
+            von 100 auf 70 sinkt. Für Ziele ohne Zahl reicht Start 0 und Ziel 1.
+        </p>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        {{ formset.management_form }}
+        {% if formset.non_form_errors %}
+            <div class="form-field-error" style="margin-bottom: 1rem;">{{ formset.non_form_errors|join:", " }}</div>
+        {% endif %}
+
+        {% for form in formset %}
+        <div class="goal-card" style="--accent: {% cycle '#2156c9' '#178a4c' '#f2994a' %};{% if not forloop.first %} margin-top: 1.5rem;{% endif %}">
             {% if form.non_field_errors %}
-                <p style="color: var(--pico-del-color);">{{ form.non_field_errors|join:", " }}</p>
+                <div class="form-field-error" style="margin-bottom: 0.75rem;">{{ form.non_field_errors|join:", " }}</div>
             {% endif %}
 
-            {{ form.title }}
-            {% if form.title.errors %}
-                <p style="color: var(--pico-del-color);">{{ form.title.errors|join:", " }}</p>
-            {% endif %}
-
-            <label for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>
-            {{ form.description }}
-            {% if form.description.help_text %}<small>{{ form.description.help_text }}</small>{% endif %}
-            {{ form.description.errors }}
-
-            <div class="grid">
-                <label for="{{ form.start_date.id_for_label }}">{{ form.start_date.label }}{{ form.start_date }}</label>
-                <label for="{{ form.end_date.id_for_label }}">{{ form.end_date.label }}{{ form.end_date }}</label>
+            <div class="form-field">
+                {{ form.title }}
+                {% if form.title.errors %}<div class="form-field-error">{{ form.title.errors|join:", " }}</div>{% endif %}
             </div>
-            {{ form.start_date.errors }}{{ form.end_date.errors }}
 
-            <div class="grid">
-                <label for="{{ form.start_value.id_for_label }}">{{ form.start_value.label }}{{ form.start_value }}</label>
-                <label for="{{ form.target_value.id_for_label }}">{{ form.target_value.label }}{{ form.target_value }}</label>
+            <div class="form-field" style="margin-top: 0.9rem;">
+                <label for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>
+                {{ form.description }}
+                {% if form.description.help_text %}<div class="form-hint">{{ form.description.help_text }}</div>{% endif %}
+                {% if form.description.errors %}<div class="form-field-error">{{ form.description.errors|join:", " }}</div>{% endif %}
             </div>
-            {{ form.start_value.errors }}{{ form.target_value.errors }}
-        </article>
-    {% endfor %}
-    <button type="submit">Weiter</button>
-</form>
+
+            <div class="form-grid" style="margin-top: 0.9rem;">
+                <div class="form-field">
+                    <label for="{{ form.start_date.id_for_label }}">{{ form.start_date.label }}</label>
+                    {{ form.start_date }}
+                    {% if form.start_date.errors %}<div class="form-field-error">{{ form.start_date.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="{{ form.end_date.id_for_label }}">{{ form.end_date.label }}</label>
+                    {{ form.end_date }}
+                    {% if form.end_date.errors %}<div class="form-field-error">{{ form.end_date.errors|join:", " }}</div>{% endif %}
+                </div>
+            </div>
+
+            <div class="form-grid" style="margin-top: 0.9rem;">
+                <div class="form-field">
+                    <label for="{{ form.start_value.id_for_label }}">{{ form.start_value.label }}</label>
+                    {{ form.start_value }}
+                    {% if form.start_value.errors %}<div class="form-field-error">{{ form.start_value.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="{{ form.target_value.id_for_label }}">{{ form.target_value.label }}</label>
+                    {{ form.target_value }}
+                    {% if form.target_value.errors %}<div class="form-field-error">{{ form.target_value.errors|join:", " }}</div>{% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+
+        <div class="form-actions">
+            <button type="submit">Weiter</button>
+        </div>
+    </form>
+</div>
 {% endblock %}

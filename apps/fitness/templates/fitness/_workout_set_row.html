@@ -2,12 +2,17 @@
     {{ form.id }}
     {% if form.instance.pk %}<span style="display:none;">{{ form.DELETE }}</span>{% endif %}
     {% if form.non_field_errors %}
-        <p style="color: var(--pico-del-color);">{{ form.non_field_errors|join:", " }}</p>
+        <div class="form-field-error">{{ form.non_field_errors|join:", " }}</div>
     {% endif %}
-    <div class="grid">
-        <label>Wiederholungen {{ form.reps }}</label>
-        <label>Gewicht (kg) {{ form.weight_kg }}</label>
+    <div class="form-field">
+        <label for="{{ form.reps.id_for_label }}">Wiederholungen</label>
+        {{ form.reps }}
+        {% if form.reps.errors %}<div class="form-field-error">{{ form.reps.errors|join:", " }}</div>{% endif %}
     </div>
-    <button type="button" class="remove-set-btn secondary">Entfernen</button>
-    <hr>
+    <div class="form-field">
+        <label for="{{ form.weight_kg.id_for_label }}">Gewicht (kg)</label>
+        {{ form.weight_kg }}
+        {% if form.weight_kg.errors %}<div class="form-field-error">{{ form.weight_kg.errors|join:", " }}</div>{% endif %}
+    </div>
+    <button type="button" class="remove-set-btn row-action-icon is-danger" title="Entfernen" aria-label="Entfernen"><i class="bi bi-trash3"></i></button>
 </div>

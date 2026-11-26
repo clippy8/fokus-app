@@ -3,9 +3,11 @@
         <input
             type="checkbox"
             {% if check.checked %}checked{% endif %}
+            {% if day_locked %}disabled{% else %}
             hx-post="{% url 'dailydash:routine-check-toggle' date=date check_id=check.id %}"
             hx-target="#routine-check-{{ check.id }}"
             hx-swap="outerHTML"
+            {% endif %}
         >
         {{ check.routine_item.name }}
     </label>

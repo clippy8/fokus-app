@@ -1,0 +1,18 @@
+<div class="profilbild-field">
+    <span class="account-avatar profilbild-preview{% if widget.is_initial %} account-avatar-img{% endif %}">
+        {% if widget.is_initial %}
+            <img src="{{ widget.value.url }}" alt="">
+        {% else %}
+            <i class="bi bi-person"></i>
+        {% endif %}
+    </span>
+    <div class="profilbild-field-controls">
+        <input type="{{ widget.type }}" name="{{ widget.name }}"{% include "django/forms/widgets/attrs.html" %}>
+        {% if widget.is_initial and not widget.required %}
+            <label class="profilbild-clear">
+                <input type="checkbox" name="{{ widget.checkbox_name }}" id="{{ widget.checkbox_id }}"{% if widget.attrs.disabled %} disabled{% endif %}>
+                <i class="bi bi-trash3"></i> {{ widget.clear_checkbox_label }}
+            </label>
+        {% endif %}
+    </div>
+</div>

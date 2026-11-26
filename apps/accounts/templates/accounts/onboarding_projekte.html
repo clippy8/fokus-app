@@ -3,59 +3,66 @@
 {% block title %}Deine Projektideen — Fokus App{% endblock %}
 
 {% block content %}
-<p><small>Schritt 4 — Deine Projektideen</small></p>
-<h1>Wie könntest du deine Meilensteine erreichen?</h1>
+<div style="max-width: 820px; margin: 0 auto;">
+    <span class="pill pill-neutral">Schritt 4 von 5</span>
+    <div class="progress-bar" style="margin: 0.75rem 0 1.25rem;"><span style="width: {% widthratio 4 5 100 %}%;"></span></div>
+    <h1>Wie könntest du deine Meilensteine erreichen?</h1>
 
-<article>
-    <p>
-        Sammle jetzt zu jedem Meilenstein Projektideen — und zwar ausdrücklich als
-        <strong>Brainstorming</strong>, nicht als sorgfältige Planung. Überlege jetzt noch nicht, wann du
-        ein Projekt angehst, ob es machbar, notwendig oder sinnvoll ist. Schreib bewusst mehr Ideen auf,
-        als du am Ende tatsächlich umsetzen wirst.
-    </p>
-    <p>
-        Im Wochenrückblick schaust du dir diese Liste jede Woche erneut an und kannst Ideen verwerfen, die
-        sich als nicht sinnvoll herausstellen, oder neue ergänzen. Jede Idee kann beliebig oft erweitert
-        werden — es gibt keine feste Anzahl.
-    </p>
-</article>
+    <div class="dash-card">
+        <p>
+            Sammle jetzt zu jedem Meilenstein Projektideen — und zwar ausdrücklich als
+            <strong>Brainstorming</strong>, nicht als sorgfältige Planung. Überlege jetzt noch nicht, wann du
+            ein Projekt angehst, ob es machbar, notwendig oder sinnvoll ist. Schreib bewusst mehr Ideen auf,
+            als du am Ende tatsächlich umsetzen wirst.
+        </p>
+        <p style="margin: 0;">
+            Im Wochenrückblick schaust du dir diese Liste jede Woche erneut an und kannst Ideen verwerfen, die
+            sich als nicht sinnvoll herausstellen, oder neue ergänzen. Jede Idee kann beliebig oft erweitert
+            werden — es gibt keine feste Anzahl.
+        </p>
+    </div>
 
-<form method="post">
-    {% csrf_token %}
-    {% for section in sections %}
-        <details open>
-            <summary><strong>{{ section.ziel.title }}</strong></summary>
-            {% for item in section.items %}
-                <details open class="meilenstein-section" data-prefix="m{{ item.meilenstein.id }}" style="margin-left: 1.5rem;">
-                    <summary>{{ item.meilenstein.title }}</summary>
+    <form method="post">
+        {% csrf_token %}
+        {% for section in sections %}
+        <div class="dash-subheading" style="font-size: 0.95rem; color: var(--ink-950); margin-top: {% if not forloop.first %}2rem{% else %}1.5rem{% endif %};">{{ section.ziel.title }}</div>
 
-                    {{ item.formset.management_form }}
-                    {% if item.formset.non_form_errors %}
-                        <p style="color: var(--pico-del-color);">{{ item.formset.non_form_errors|join:", " }}</p>
-                    {% endif %}
+        {% for item in section.items %}
+        <div class="goal-card" data-prefix="m{{ item.meilenstein.id }}" style="--accent: {% cycle '#2156c9' '#178a4c' '#f2994a' %};{% if not forloop.first %} margin-top: 1.25rem;{% endif %}">
+            <div style="font-weight: 600; color: var(--ink-950); margin-bottom: 1rem;">{{ item.meilenstein.title }}</div>
 
-                    <div class="idea-rows">
-                        {% for form in item.formset %}
-                            {% include "accounts/_projekt_idea_fields.html" with form=form %}
-                        {% endfor %}
-                    </div>
+            {{ item.formset.management_form }}
+            {% if item.formset.non_form_errors %}
+                <div class="form-field-error" style="margin-bottom: 0.75rem;">{{ item.formset.non_form_errors|join:", " }}</div>
+            {% endif %}
 
-                    <template class="empty-form-template">
-                        {% include "accounts/_projekt_idea_fields.html" with form=item.formset.empty_form %}
-                    </template>
+            <div class="field-rows">
+                {% for form in item.formset %}
+                    {% include "accounts/_projekt_idea_fields.html" with form=form %}
+                {% endfor %}
+            </div>
 
-                    <button type="button" class="add-idea-btn secondary">+ weitere Idee</button>
-                </details>
-            {% endfor %}
-        </details>
-    {% endfor %}
-    <button type="submit">Fertig</button>
-</form>
+            <template class="empty-form-template">
+                {% include "accounts/_projekt_idea_fields.html" with form=item.formset.empty_form %}
+            </template>
+
+            <button type="button" class="add-idea-btn secondary" style="margin-top: 0.85rem;"><i class="bi bi-plus-lg"></i> weitere Idee</button>
+        </div>
+        {% endfor %}
+        {% endfor %}
+
+        <div class="form-actions">
+            <button type="submit">Fertig</button>
+        </div>
+    </form>
+</div>
 
 <script>
 document.addEventListener('click', function (e) {
-    if (e.target.classList.contains('add-idea-btn')) {
-        var section = e.target.closest('.meilenstein-section');
+    var addBtn = e.target.closest('.add-idea-btn');
+    var removeBtn = e.target.closest('.remove-idea-btn');
+    if (addBtn) {
+        var section = addBtn.closest('.goal-card');
         var prefix = section.dataset.prefix;
         var totalInput = section.querySelector('input[name="' + prefix + '-TOTAL_FORMS"]');
         var index = parseInt(totalInput.value, 10);
@@ -63,10 +70,10 @@ document.addEventListener('click', function (e) {
         var html = templateEl.innerHTML.split('__prefix__').join(index);
         var wrapper = document.createElement('div');
         wrapper.innerHTML = html;
-        section.querySelector('.idea-rows').appendChild(wrapper.firstElementChild);
+        section.querySelector('.field-rows').appendChild(wrapper.firstElementChild);
         totalInput.value = index + 1;
-    } else if (e.target.classList.contains('remove-idea-btn')) {
-        var row = e.target.closest('.idea-row');
+    } else if (removeBtn) {
+        var row = removeBtn.closest('.field-row');
         var deleteCheckbox = row.querySelector('input[type="checkbox"]');
         if (deleteCheckbox) {
             deleteCheckbox.checked = true;

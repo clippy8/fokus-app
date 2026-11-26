@@ -5,6 +5,11 @@ from django.contrib.auth.models import User
 from .models import Profile
 
 
+class ProfilbildInput(forms.ClearableFileInput):
+    template_name = "accounts/widgets/profilbild_input.html"
+    clear_checkbox_label = "Entfernen"
+
+
 class RegisterForm(UserCreationForm):
     first_name = User._meta.get_field("first_name").formfield(required=False)
     last_name = User._meta.get_field("last_name").formfield(required=False)
@@ -40,11 +45,13 @@ class UserDetailsForm(forms.ModelForm):
 class ProfileForm(forms.ModelForm):
     class Meta:
         model = Profile
-        fields = ["geburtstag", "groesse_cm", "gewicht_kg", "kalorienziel_kcal"]
+        fields = ["profilbild", "geburtstag", "groesse_cm", "gewicht_kg", "kalorienziel_kcal"]
         widgets = {
+            "profilbild": ProfilbildInput(),
             "geburtstag": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
         }
         labels = {
+            "profilbild": "Profilbild",
             "geburtstag": "Geburtstag",
             "groesse_cm": "Größe (cm)",
             "gewicht_kg": "Gewicht (kg)",

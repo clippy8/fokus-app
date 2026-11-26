@@ -8,6 +8,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from apps.dokumente.models import Dokument
+
 from .forms import JahreszielForm, MeilensteinForm, ProjektCreateForm, ProjektForm, TodoForm
 from .models import Jahresziel, Meilenstein, ProjectWeekFocus, Projekt, Todo
 from .services import build_timeline_context
@@ -293,38 +295,64 @@ def projekt_add(request, meilenstein_pk):
 def projekt_create(request):
     has_meilenstein = Meilenstein.objects.filter(jahresziel__user=request.user, jahresziel__archived=False).exists()
     if not has_meilenstein:
-        return render(request, "goals/projekt_create_form.html", {"no_meilenstein": True})
+        return render(
+            request, "goals/projekt_create_form.html", {"no_meilenstein": True, "next": reverse("goals:projekt-timeline")}
+        )
+
+    from_notiz = request.POST.get("from_notiz") or request.GET.get("from_notiz")
+    next_url = request.POST.get("next") or request.GET.get("next") or reverse("goals:projekt-timeline")
+
     if request.method == "POST":
         form = ProjektCreateForm(request.POST, user=request.user)
         if form.is_valid():
             form.save()
-            return redirect("goals:projekt-timeline")
+            if from_notiz:
+                Dokument.objects.filter(pk=from_notiz, user=request.user, type=Dokument.NOTIZ).delete()
+            return redirect(next_url)
     else:
-        form = ProjektCreateForm(user=request.user)
-    return render(request, "goals/projekt_create_form.html", {"form": form})
+        initial = {}
+        if from_notiz:
+            notiz = get_object_or_404(Dokument, pk=from_notiz, user=request.user, type=Dokument.NOTIZ)
+            initial = {"title": notiz.title, "description": notiz.comment}
+        form = ProjektCreateForm(user=request.user, initial=initial)
+
+    return render(
+        request,
+        "goals/projekt_create_form.html",
+        {"form": form, "from_notiz": from_notiz, "next": next_url},
+    )
 
 
 @login_required
 def projekt_edit(request, pk):
     projekt = get_object_or_404(Projekt, pk=pk, meilenstein__jahresziel__user=request.user)
-    next_url = request.POST.get("next") or request.GET.get("next") or reverse("goals:list")
     htmx = _is_htmx(request)
 
+    if htmx:
+        next_url = request.POST.get("next") or request.GET.get("next") or reverse("goals:list")
+        if request.method == "POST":
+            form = ProjektForm(request.POST, instance=projekt)
+            if form.is_valid():
+                form.save()
+                return projekt_row(request, pk)
+        else:
+            form = ProjektForm(instance=projekt)
+        accent = _accent_for(projekt.meilenstein.jahresziel)
+        return render(request, "goals/_projekt_form.html", {"form": form, "projekt": projekt, "accent": accent})
+
+    next_url = request.POST.get("next") or request.GET.get("next") or reverse("goals:projekt-timeline")
     if request.method == "POST":
-        form = ProjektForm(request.POST, instance=projekt)
+        form = ProjektCreateForm(request.POST, instance=projekt, user=request.user)
         if form.is_valid():
             form.save()
-            if htmx:
-                return projekt_row(request, pk)
             return redirect(next_url)
     else:
-        form = ProjektForm(instance=projekt)
+        form = ProjektCreateForm(instance=projekt, user=request.user)
 
-    accent = _accent_for(projekt.meilenstein.jahresziel)
-    if htmx:
-        return render(request, "goals/_projekt_form.html", {"form": form, "projekt": projekt, "accent": accent})
     return render(
-        request, "goals/projekt_edit_page.html", {"form": form, "projekt": projekt, "accent": accent, "next": next_url}
+        request,
+        "goals/projekt_create_form.html",
+        {"form": form, "projekt": projekt, "next": next_url},
     )
 
 

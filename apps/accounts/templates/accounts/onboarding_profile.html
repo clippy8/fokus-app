@@ -3,15 +3,43 @@
 {% block title %}Willkommen — Fokus App{% endblock %}
 
 {% block content %}
-<article style="max-width: 480px; margin: 2rem auto;">
-    <p><small>Schritt 1 — Dein Profil</small></p>
-    <h1>Willkommen bei Fokus App!</h1>
-    <p>Bevor es losgeht, kannst du optional ein paar Angaben zu dir machen. Du kannst diesen Schritt auch überspringen und später nachtragen.</p>
-    <form method="post">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit">Weiter</button>
-        <button type="submit" name="skip" value="1" class="secondary">Überspringen</button>
-    </form>
-</article>
+<div class="form-page">
+    <div class="form-card">
+        <span class="pill pill-neutral">Schritt 1 von 5</span>
+        <div class="progress-bar" style="margin: 0.75rem 0 1.25rem;"><span style="width: {% widthratio 1 5 100 %}%;"></span></div>
+
+        <h1 style="font-family: 'Inter', sans-serif; font-size: 1.5rem; font-weight: 700; margin: 0 0 0.5rem;">Willkommen bei Fokus App!</h1>
+        <p class="list-row-sub" style="margin-bottom: 1.5rem;">Bevor es losgeht, kannst du optional ein paar Angaben zu dir machen. Du kannst diesen Schritt auch überspringen und später nachtragen.</p>
+
+        {% if form.non_field_errors %}
+            <div class="form-field-error" style="margin-bottom: 1rem;">{{ form.non_field_errors|join:", " }}</div>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-grid">
+                <div class="form-field">
+                    <label for="{{ form.groesse_cm.id_for_label }}">{{ form.groesse_cm.label }}</label>
+                    {{ form.groesse_cm }}
+                    {% if form.groesse_cm.errors %}<div class="form-field-error">{{ form.groesse_cm.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="{{ form.gewicht_kg.id_for_label }}">{{ form.gewicht_kg.label }}</label>
+                    {{ form.gewicht_kg }}
+                    {% if form.gewicht_kg.errors %}<div class="form-field-error">{{ form.gewicht_kg.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="{{ form.kalorienziel_kcal.id_for_label }}">{{ form.kalorienziel_kcal.label }}</label>
+                    {{ form.kalorienziel_kcal }}
+                    {% if form.kalorienziel_kcal.errors %}<div class="form-field-error">{{ form.kalorienziel_kcal.errors|join:", " }}</div>{% endif %}
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit">Weiter</button>
+                <button type="submit" name="skip" value="1" class="secondary">Überspringen</button>
+            </div>
+        </form>
+    </div>
+</div>
 {% endblock %}

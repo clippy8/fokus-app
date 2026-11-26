@@ -74,6 +74,13 @@
         if (endInput) endInput.value = endIso || '';
     }
 
+    // --- Double-click to open project ---
+    rowsContainer.addEventListener('dblclick', function (e) {
+        var bar = e.target.closest('.timeline-bar');
+        if (!bar || e.target.closest('.resize-handle')) return;
+        window.location.href = '/goals/projekte/' + bar.dataset.id + '/edit/';
+    });
+
     // --- Whole-bar drag (reposition, same duration) ---
     var dragState = null;
 

@@ -4,16 +4,22 @@
 {% block title %}Projekte — Zeitstrahl — Fokus App{% endblock %}
 
 {% block content %}
-<h1>Projekte — Zeitstrahl</h1>
-<p><a href="{% url 'goals:projekt-create' %}" role="button">+ Neues Projekt</a></p>
-<article>
-    <p>
+<div class="page-header">
+    <h1>Projekte — Zeitstrahl</h1>
+    <div class="page-header-actions">
+        <a href="{% url 'goals:projekt-create' %}" role="button"><i class="bi bi-plus-lg"></i> Neues Projekt</a>
+    </div>
+</div>
+
+<div class="timeline-hint">
+    <i class="bi bi-info-circle"></i>
+    <span>
         Ziehe eine Projektidee aus <strong>„Noch nicht eingeplant“</strong> auf den Zeitstrahl, um Von und
         Bis festzulegen. Bereits eingeplante Projekte kannst du direkt verschieben oder an den Rändern
         ziehen, um Start bzw. Ende zu ändern. Überlappungen mehrerer Projekte sind ausdrücklich erlaubt.
         Du kannst Von/Bis auch jederzeit manuell eintragen — beides bleibt synchron.
-    </p>
-</article>
+    </span>
+</div>
 
 {% include "goals/_timeline_body.html" %}
 

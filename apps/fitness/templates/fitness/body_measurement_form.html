@@ -3,14 +3,109 @@
 {% block title %}Körperwerte — Fokus App{% endblock %}
 
 {% block content %}
-<h1>{% if measurement %}Körperwerte bearbeiten{% else %}Neue Messung{% endif %}</h1>
-{% if form.non_field_errors %}
-    <p style="color: var(--pico-del-color);">{{ form.non_field_errors|join:", " }}</p>
-{% endif %}
-<form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Speichern</button>
-    <a href="{% url 'fitness:body-measurement-list' %}" role="button" class="secondary">Abbrechen</a>
-</form>
+<div class="form-page">
+    <a href="{% url 'fitness:body-measurement-list' %}" class="form-back"><i class="bi bi-arrow-left"></i> Zurück zu Körperwerten</a>
+
+    <div class="form-card">
+        {% if form.non_field_errors %}
+            <div class="form-field-error" style="margin-bottom: 1rem;">{{ form.non_field_errors|join:", " }}</div>
+        {% endif %}
+
+        <div class="form-title-row">
+            <span class="form-title-icon" style="--accent: #2156c9;"><i class="bi bi-rulers"></i></span>
+            <div style="flex-grow: 1;">
+                <h1 class="form-title-input" style="font-size: 1.35rem; border-bottom: none; padding: 0;">{% if measurement %}Körperwerte bearbeiten{% else %}Neue Messung{% endif %}</h1>
+            </div>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+
+            <div class="form-grid">
+                <div class="form-field">
+                    <label for="{{ form.date.id_for_label }}">{{ form.date.label }}</label>
+                    {{ form.date }}
+                    {% if form.date.errors %}<div class="form-field-error">{{ form.date.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="{{ form.weight_kg.id_for_label }}">{{ form.weight_kg.label }}</label>
+                    {{ form.weight_kg }}
+                    {% if form.weight_kg.errors %}<div class="form-field-error">{{ form.weight_kg.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="{{ form.height_cm.id_for_label }}">{{ form.height_cm.label }}</label>
+                    {{ form.height_cm }}
+                    {% if form.height_cm.errors %}<div class="form-field-error">{{ form.height_cm.errors|join:", " }}</div>{% endif %}
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="dash-subheading">Körperzusammensetzung</div>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="{{ form.body_fat_percent.id_for_label }}">{{ form.body_fat_percent.label }}</label>
+                        {{ form.body_fat_percent }}
+                        {% if form.body_fat_percent.errors %}<div class="form-field-error">{{ form.body_fat_percent.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="form-field">
+                        <label for="{{ form.skeletal_muscle_mass_kg.id_for_label }}">{{ form.skeletal_muscle_mass_kg.label }}</label>
+                        {{ form.skeletal_muscle_mass_kg }}
+                        {% if form.skeletal_muscle_mass_kg.errors %}<div class="form-field-error">{{ form.skeletal_muscle_mass_kg.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="form-field">
+                        <label for="{{ form.water_ratio_percent.id_for_label }}">{{ form.water_ratio_percent.label }}</label>
+                        {{ form.water_ratio_percent }}
+                        {% if form.water_ratio_percent.errors %}<div class="form-field-error">{{ form.water_ratio_percent.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="form-field">
+                        <label for="{{ form.phase_angle_degrees.id_for_label }}">{{ form.phase_angle_degrees.label }}</label>
+                        {{ form.phase_angle_degrees }}
+                        {% if form.phase_angle_degrees.errors %}<div class="form-field-error">{{ form.phase_angle_degrees.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="form-field">
+                        <label for="{{ form.phase_angle_percentile.id_for_label }}">{{ form.phase_angle_percentile.label }}</label>
+                        {{ form.phase_angle_percentile }}
+                        {% if form.phase_angle_percentile.errors %}<div class="form-field-error">{{ form.phase_angle_percentile.errors|join:", " }}</div>{% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="dash-subheading">Skelettmuskelmasse nach Körperregion</div>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="{{ form.muscle_right_arm_kg.id_for_label }}">{{ form.muscle_right_arm_kg.label }}</label>
+                        {{ form.muscle_right_arm_kg }}
+                        {% if form.muscle_right_arm_kg.errors %}<div class="form-field-error">{{ form.muscle_right_arm_kg.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="form-field">
+                        <label for="{{ form.muscle_left_arm_kg.id_for_label }}">{{ form.muscle_left_arm_kg.label }}</label>
+                        {{ form.muscle_left_arm_kg }}
+                        {% if form.muscle_left_arm_kg.errors %}<div class="form-field-error">{{ form.muscle_left_arm_kg.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="form-field">
+                        <label for="{{ form.muscle_torso_kg.id_for_label }}">{{ form.muscle_torso_kg.label }}</label>
+                        {{ form.muscle_torso_kg }}
+                        {% if form.muscle_torso_kg.errors %}<div class="form-field-error">{{ form.muscle_torso_kg.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="form-field">
+                        <label for="{{ form.muscle_right_leg_kg.id_for_label }}">{{ form.muscle_right_leg_kg.label }}</label>
+                        {{ form.muscle_right_leg_kg }}
+                        {% if form.muscle_right_leg_kg.errors %}<div class="form-field-error">{{ form.muscle_right_leg_kg.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="form-field">
+                        <label for="{{ form.muscle_left_leg_kg.id_for_label }}">{{ form.muscle_left_leg_kg.label }}</label>
+                        {{ form.muscle_left_leg_kg }}
+                        {% if form.muscle_left_leg_kg.errors %}<div class="form-field-error">{{ form.muscle_left_leg_kg.errors|join:", " }}</div>{% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit">Speichern</button>
+                <a href="{% url 'fitness:body-measurement-list' %}" role="button" class="secondary">Abbrechen</a>
+            </div>
+        </form>
+    </div>
+</div>
 {% endblock %}

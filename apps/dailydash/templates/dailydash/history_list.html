@@ -3,36 +3,49 @@
 {% block title %}Verlauf — Fokus App{% endblock %}
 
 {% block content %}
-<nav aria-label="Monatsnavigation">
-    <ul>
-        <li><a href="{% url 'dailydash:history' %}?year={{ prev_year }}&amp;month={{ prev_month }}">&larr; Vorheriger Monat</a></li>
-    </ul>
-    <ul>
-        <li><strong>{{ month_first_day|date:"F Y" }}</strong></li>
-    </ul>
-    <ul>
-        <li><a href="{% url 'dailydash:history' %}?year={{ next_year }}&amp;month={{ next_month }}">N&auml;chster Monat &rarr;</a></li>
-    </ul>
-</nav>
+<div class="dash-card history-card">
+    <div class="dash-card-header" style="--accent: #8b5cf6;">
+        <span class="dash-card-icon"><i class="bi bi-calendar3"></i></span>
+        <h3>Verlauf</h3>
+    </div>
 
-<div class="month-calendar">
-    <span class="weekday-label">Mo</span>
-    <span class="weekday-label">Di</span>
-    <span class="weekday-label">Mi</span>
-    <span class="weekday-label">Do</span>
-    <span class="weekday-label">Fr</span>
-    <span class="weekday-label">Sa</span>
-    <span class="weekday-label">So</span>
+    <div class="history-nav d-flex align-items-center justify-content-between">
+        <a href="{% url 'dailydash:history' %}?year={{ prev_year }}&amp;month={{ prev_month }}" class="history-nav-btn" aria-label="Vorheriger Monat">
+            <i class="bi bi-chevron-left"></i>
+        </a>
+        <span class="history-nav-title">{{ month_first_day|date:"F Y" }}</span>
+        <a href="{% url 'dailydash:history' %}?year={{ next_year }}&amp;month={{ next_month }}" class="history-nav-btn" aria-label="Nächster Monat">
+            <i class="bi bi-chevron-right"></i>
+        </a>
+    </div>
 
-    {% for week in weeks %}
-        {% for cell in week %}
-            {% if cell.clickable %}
-                <a class="day-cell{% if not cell.in_month %} other-month{% endif %}{% if cell.has_entry %} has-entry{% endif %}"
-                   href="{% url 'dailydash:day-detail' date=cell.date|date:'Y-m-d' %}">{{ cell.date.day }}</a>
-            {% else %}
-                <span class="day-cell disabled{% if not cell.in_month %} other-month{% endif %}{% if cell.is_today %} today{% endif %}{% if cell.has_entry %} has-entry{% endif %}">{{ cell.date.day }}</span>
-            {% endif %}
+    <div class="history-calendar">
+        <span class="history-weekday">Mo</span>
+        <span class="history-weekday">Di</span>
+        <span class="history-weekday">Mi</span>
+        <span class="history-weekday">Do</span>
+        <span class="history-weekday">Fr</span>
+        <span class="history-weekday">Sa</span>
+        <span class="history-weekday">So</span>
+
+        {% for week in weeks %}
+            {% for cell in week %}
+                {% if cell.clickable %}
+                    <a class="history-day{% if not cell.in_month %} other-month{% endif %}{% if cell.has_entry %} has-entry{% endif %}"
+                       href="{% url 'dailydash:day-detail' date=cell.date|date:'Y-m-d' %}">
+                        <span class="history-day-number">{{ cell.date.day }}</span>
+                    </a>
+                {% else %}
+                    <span class="history-day disabled{% if not cell.in_month %} other-month{% endif %}{% if cell.is_today %} today{% endif %}{% if cell.has_entry %} has-entry{% endif %}">
+                        <span class="history-day-number">{{ cell.date.day }}</span>
+                    </span>
+                {% endif %}
+            {% endfor %}
         {% endfor %}
-    {% endfor %}
+    </div>
+
+    <div class="history-legend">
+        <span class="history-legend-dot"></span> Tag mit Eintrag
+    </div>
 </div>
 {% endblock %}

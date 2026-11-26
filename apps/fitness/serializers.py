@@ -8,7 +8,6 @@ from .models import (
     FoodLogEntry,
     MuscleGroup,
     PlannedSet,
-    Recipe,
     WorkoutSet,
 )
 
@@ -42,6 +41,7 @@ class ExerciseSerializer(serializers.ModelSerializer):
             "categories",
             "primary_muscle_groups",
             "secondary_muscle_groups",
+            "is_global",
             "active",
             "created_at",
         ]
@@ -88,13 +88,6 @@ class BodyMeasurementSerializer(serializers.ModelSerializer):
             "muscle_left_leg_kg",
             "created_at",
         ]
-        read_only_fields = ["id", "created_at"]
-
-
-class RecipeSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Recipe
-        fields = ["id", "name", "text", "image", "calories_kcal_per_100g", "protein_g_per_100g", "created_at"]
         read_only_fields = ["id", "created_at"]
 
 

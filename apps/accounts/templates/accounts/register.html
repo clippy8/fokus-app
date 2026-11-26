@@ -3,13 +3,38 @@
 {% block title %}Registrieren — Fokus App{% endblock %}
 
 {% block content %}
-<article style="max-width: 480px; margin: 2rem auto;">
-    <h1>Registrieren</h1>
-    <form method="post">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit">Konto erstellen</button>
-    </form>
-    <p><small>Schon registriert? <a href="{% url 'login' %}">Hier einloggen</a>.</small></p>
-</article>
+<div class="form-page">
+    <div class="form-card">
+        <div class="form-title-row">
+            <span class="form-title-icon" style="--accent: #2156c9;"><i class="bi bi-person-plus"></i></span>
+            <div style="flex-grow: 1;">
+                <h1 class="form-title-input" style="font-size: 1.35rem; border-bottom: none; padding: 0;">Konto erstellen</h1>
+            </div>
+        </div>
+
+        {% if form.non_field_errors %}
+            <div class="form-field-error" style="margin-bottom: 1rem;">{{ form.non_field_errors|join:", " }}</div>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-grid">
+                {% for field in form %}
+                <div class="form-field" style="grid-column: 1 / -1;">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<div class="form-hint">{{ field.help_text|safe }}</div>{% endif %}
+                    {% if field.errors %}<div class="form-field-error">{{ field.errors|join:", " }}</div>{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="form-actions">
+                <button type="submit">Konto erstellen</button>
+            </div>
+        </form>
+
+        <p class="list-row-sub" style="margin-top: 1.25rem;">Schon registriert? <a href="{% url 'login' %}">Hier einloggen</a>.</p>
+    </div>
+</div>
 {% endblock %}

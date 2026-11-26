@@ -1,0 +1,45 @@
+<div class="week-grid-wrap">
+    <table class="week-grid">
+        <thead>
+            <tr>
+                <th></th>
+                {% for label in week_day_labels %}<th>{{ label }}</th>{% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}
+            <tr>
+                <td class="week-grid-label">{{ row.label }}</td>
+                {% for cell in row.cells %}
+                <td>
+                    {% if cell %}
+                        <ul class="week-grid-list">
+                            {% for item in cell %}
+                            <li>
+                                <span>{{ item.label }}</span>
+                                {% if row.kind == "food" %}
+                                <form method="post" action="{% url 'fitness:food-entry-delete' pk=item.pk %}" class="entry-delete-form">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    <button type="submit" class="entry-delete-x" title="Löschen" aria-label="Löschen">&times;</button>
+                                </form>
+                                {% elif row.kind == "workout" %}
+                                <form method="post" action="{% url 'fitness:workout-group-delete' date=item.date exercise_id=item.exercise_id %}" class="entry-delete-form">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    <button type="submit" class="entry-delete-x" title="Löschen" aria-label="Löschen">&times;</button>
+                                </form>
+                                {% endif %}
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <span class="week-grid-dash">–</span>
+                    {% endif %}
+                </td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

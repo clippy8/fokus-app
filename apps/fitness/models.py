@@ -9,6 +9,8 @@ class ExerciseCategory(models.Model):
     TRIZEPS = "trizeps"
     RUECKEN = "ruecken"
     SCHULTER = "schulter"
+    ERWAERMUNG = "erwaermung"
+    BAUCH = "bauch"
     CODE_CHOICES = [
         (BEINE, "Beine"),
         (BRUST, "Brust"),
@@ -16,6 +18,8 @@ class ExerciseCategory(models.Model):
         (TRIZEPS, "Trizeps"),
         (RUECKEN, "Rücken"),
         (SCHULTER, "Schulter"),
+        (ERWAERMUNG, "Erwärmung"),
+        (BAUCH, "Bauch"),
     ]
 
     code = models.CharField(max_length=10, choices=CODE_CHOICES, unique=True)
@@ -83,6 +87,7 @@ class Exercise(models.Model):
     muscle_groups = models.ManyToManyField(
         MuscleGroup, through="ExerciseMuscleGroup", related_name="exercises", blank=True
     )
+    is_global = models.BooleanField(default=False, verbose_name="Für alle Nutzer sichtbar")
     active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -131,13 +136,14 @@ class WorkoutSet(models.Model):
 
 class PlannedSet(models.Model):
     exercise = models.ForeignKey(Exercise, on_delete=models.CASCADE, related_name="planned_sets")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="planned_sets")
     set_number = models.PositiveSmallIntegerField()
     reps = models.PositiveIntegerField()
     weight_kg = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
 
     class Meta:
         ordering = ["set_number"]
-        unique_together = ("exercise", "set_number")
+        unique_together = ("exercise", "user", "set_number")
 
     def __str__(self):
         return f"{self.exercise.name} / Plan-Satz {self.set_number}"
@@ -192,32 +198,13 @@ class BodyMeasurement(models.Model):
         return f"{self.user} / {self.date}"
 
 
-class Recipe(models.Model):
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="recipes")
-    name = models.CharField(max_length=200)
-    text = models.TextField(blank=True)
-    image = models.ImageField(upload_to="fitness/recipes/", null=True, blank=True)
-    calories_kcal_per_100g = models.PositiveIntegerField(
-        null=True, blank=True, verbose_name="Kalorien pro 100 g (kcal)"
-    )
-    protein_g_per_100g = models.DecimalField(
-        max_digits=6, decimal_places=1, null=True, blank=True, verbose_name="Protein pro 100 g (g)"
-    )
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        ordering = ["name"]
-
-    def __str__(self):
-        return self.name
-
-
 class FoodLogEntry(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="food_log_entries")
     day = models.ForeignKey("dailydash.Day", on_delete=models.CASCADE, related_name="food_log_entries")
     name = models.CharField(max_length=200)
-    recipe = models.ForeignKey(Recipe, on_delete=models.SET_NULL, null=True, blank=True, related_name="log_entries")
+    recipe = models.ForeignKey(
+        "dokumente.Dokument", on_delete=models.SET_NULL, null=True, blank=True, related_name="food_log_entries"
+    )
     amount_g = models.PositiveIntegerField(null=True, blank=True, verbose_name="Menge (g)")
     calories_kcal = models.PositiveIntegerField(null=True, blank=True)
     protein_g = models.DecimalField(max_digits=6, decimal_places=1, null=True, blank=True)

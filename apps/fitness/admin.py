@@ -8,7 +8,6 @@ from .models import (
     FoodLogEntry,
     MuscleGroup,
     PlannedSet,
-    Recipe,
     WorkoutSet,
 )
 
@@ -35,8 +34,8 @@ class ExerciseMuscleGroupInline(admin.TabularInline):
 
 @admin.register(Exercise)
 class ExerciseAdmin(admin.ModelAdmin):
-    list_display = ("user", "name", "equipment_number", "active")
-    list_filter = ("user", "active", "categories")
+    list_display = ("user", "name", "equipment_number", "is_global", "active")
+    list_filter = ("user", "is_global", "active", "categories")
     inlines = [PlannedSetInline, ExerciseMuscleGroupInline]
 
 
@@ -49,12 +48,6 @@ class WorkoutSetAdmin(admin.ModelAdmin):
 @admin.register(BodyMeasurement)
 class BodyMeasurementAdmin(admin.ModelAdmin):
     list_display = ("user", "date", "weight_kg", "body_fat_percent", "skeletal_muscle_mass_kg")
-    list_filter = ("user",)
-
-
-@admin.register(Recipe)
-class RecipeAdmin(admin.ModelAdmin):
-    list_display = ("user", "name", "calories_kcal_per_100g", "protein_g_per_100g")
     list_filter = ("user",)
 
 

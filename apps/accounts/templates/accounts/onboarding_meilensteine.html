@@ -3,65 +3,78 @@
 {% block title %}Deine Meilensteine — Fokus App{% endblock %}
 
 {% block content %}
-<p><small>Schritt 3 — Deine Meilensteine</small></p>
-<h1>Wie kommst du dorthin?</h1>
+<div style="max-width: 820px; margin: 0 auto;">
+    <span class="pill pill-neutral">Schritt 3 von 5</span>
+    <div class="progress-bar" style="margin: 0.75rem 0 1.25rem;"><span style="width: {% widthratio 3 5 100 %}%;"></span></div>
+    <h1>Wie kommst du dorthin?</h1>
 
-<article>
-    <p>
-        Brich jetzt jedes deiner drei Jahresziele in genau <strong>drei Meilensteine</strong> herunter.
-        Ein Meilenstein ist ein größerer Zwischenschritt auf dem Weg zum Jahresziel — er beschreibt
-        qualitativ, was erreicht sein muss, damit das Jahresziel in greifbare Nähe rückt.
-    </p>
-    <p>
-        Die Meilensteine müssen nicht chronologisch aufeinander folgen — sie können auch parallel
-        laufen. Genau wie beim Jahresziel legst du pro Meilenstein eine <strong>Deadline</strong> sowie
-        einen messbaren <strong>Start</strong>-, <strong>Stand</strong>- und <strong>Ziel</strong>-Wert
-        fest. Später brichst du jeden Meilenstein wiederum in Projekte herunter.
-    </p>
-</article>
+    <div class="dash-card">
+        <p>
+            Brich jetzt jedes deiner drei Jahresziele in genau <strong>drei Meilensteine</strong> herunter.
+            Ein Meilenstein ist ein größerer Zwischenschritt auf dem Weg zum Jahresziel — er beschreibt
+            qualitativ, was erreicht sein muss, damit das Jahresziel in greifbare Nähe rückt.
+        </p>
+        <p style="margin: 0;">
+            Die Meilensteine müssen nicht chronologisch aufeinander folgen — sie können auch parallel
+            laufen. Genau wie beim Jahresziel legst du pro Meilenstein eine <strong>Deadline</strong> sowie
+            einen messbaren <strong>Start</strong>-, <strong>Stand</strong>- und <strong>Ziel</strong>-Wert
+            fest. Später brichst du jeden Meilenstein wiederum in Projekte herunter.
+        </p>
+    </div>
 
-<form method="post">
-    {% csrf_token %}
-    {% for section in sections %}
-        <section>
-            <h2>{{ section.ziel.title }}</h2>
-            <p>{{ section.ziel.description }}</p>
+    <form method="post">
+        {% csrf_token %}
+        {% for section in sections %}
+        <div class="dash-subheading" style="font-size: 0.95rem; color: var(--ink-950); margin-top: {% if not forloop.first %}2rem{% else %}1.5rem{% endif %};">{{ section.ziel.title }}</div>
+        {% if section.ziel.description %}<p class="list-row-sub" style="margin: 0 0 1rem;">{{ section.ziel.description }}</p>{% endif %}
 
-            {{ section.formset.management_form }}
-            {% if section.formset.non_form_errors %}
-                <p style="color: var(--pico-del-color);">{{ section.formset.non_form_errors|join:", " }}</p>
+        {{ section.formset.management_form }}
+        {% if section.formset.non_form_errors %}
+            <div class="form-field-error" style="margin-bottom: 1rem;">{{ section.formset.non_form_errors|join:", " }}</div>
+        {% endif %}
+
+        {% for form in section.formset %}
+        <div class="goal-card" style="--accent: {% cycle '#2156c9' '#178a4c' '#f2994a' %};{% if not forloop.first %} margin-top: 1.25rem;{% endif %}">
+            {% if form.non_field_errors %}
+                <div class="form-field-error" style="margin-bottom: 0.75rem;">{{ form.non_field_errors|join:", " }}</div>
             {% endif %}
 
-            {% for form in section.formset %}
-                <article>
-                    {% if form.non_field_errors %}
-                        <p style="color: var(--pico-del-color);">{{ form.non_field_errors|join:", " }}</p>
-                    {% endif %}
+            <div class="form-field">
+                {{ form.title }}
+                {% if form.title.errors %}<div class="form-field-error">{{ form.title.errors|join:", " }}</div>{% endif %}
+            </div>
 
-                    {{ form.title }}
-                    {% if form.title.errors %}
-                        <p style="color: var(--pico-del-color);">{{ form.title.errors|join:", " }}</p>
-                    {% endif %}
+            <div class="form-field" style="margin-top: 0.9rem;">
+                <label for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>
+                {{ form.description }}
+                {% if form.description.help_text %}<div class="form-hint">{{ form.description.help_text }}</div>{% endif %}
+                {% if form.description.errors %}<div class="form-field-error">{{ form.description.errors|join:", " }}</div>{% endif %}
+            </div>
 
-                    <label for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>
-                    {{ form.description }}
-                    {% if form.description.help_text %}<small>{{ form.description.help_text }}</small>{% endif %}
-                    {{ form.description.errors }}
+            <div class="form-grid" style="margin-top: 0.9rem;">
+                <div class="form-field">
+                    <label for="{{ form.deadline.id_for_label }}">{{ form.deadline.label }}</label>
+                    {{ form.deadline }}
+                    {% if form.deadline.errors %}<div class="form-field-error">{{ form.deadline.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="{{ form.start_value.id_for_label }}">{{ form.start_value.label }}</label>
+                    {{ form.start_value }}
+                    {% if form.start_value.errors %}<div class="form-field-error">{{ form.start_value.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="{{ form.target_value.id_for_label }}">{{ form.target_value.label }}</label>
+                    {{ form.target_value }}
+                    {% if form.target_value.errors %}<div class="form-field-error">{{ form.target_value.errors|join:", " }}</div>{% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        {% endfor %}
 
-                    <div class="grid">
-                        <label for="{{ form.deadline.id_for_label }}">{{ form.deadline.label }}{{ form.deadline }}</label>
-                    </div>
-                    {{ form.deadline.errors }}
-
-                    <div class="grid">
-                        <label for="{{ form.start_value.id_for_label }}">{{ form.start_value.label }}{{ form.start_value }}</label>
-                        <label for="{{ form.target_value.id_for_label }}">{{ form.target_value.label }}{{ form.target_value }}</label>
-                    </div>
-                    {{ form.start_value.errors }}{{ form.target_value.errors }}
-                </article>
-            {% endfor %}
-        </section>
-    {% endfor %}
-    <button type="submit">Weiter</button>
-</form>
+        <div class="form-actions">
+            <button type="submit">Weiter</button>
+        </div>
+    </form>
+</div>
 {% endblock %}

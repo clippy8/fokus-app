@@ -3,9 +3,11 @@
         <input
             type="checkbox"
             {% if checked %}checked{% endif %}
+            {% if day_locked %}disabled{% else %}
             hx-post="{% url 'habits:toggle-daily' pk=habit.id date=date %}"
             hx-target="#daily-habit-{{ habit.id }}"
             hx-swap="outerHTML"
+            {% endif %}
         >
         {{ habit.name }}
     </label>
