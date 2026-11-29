@@ -1,7 +1,7 @@
 from django.conf import settings
-from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
+from django.views.static import serve
 
 urlpatterns = [
     path("", include("apps.dailydash.urls")),
@@ -17,5 +17,10 @@ urlpatterns = [
     path("api/v1/", include("apps.api.urls")),
 ]
 
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+# Media wird bewusst auch außerhalb von DEBUG direkt von Django ausgeliefert
+# (Single-User-Homeserver, kein separater Webserver/CDN vorgesehen). Dafür nicht
+# django.conf.urls.static.static() verwenden — die schaltet sich bei DEBUG=False
+# intern selbst ab (no-op), egal was außen herum steht.
+urlpatterns += [
+    re_path(r"^%s(?P<path>.*)$" % settings.MEDIA_URL.lstrip("/"), serve, {"document_root": settings.MEDIA_ROOT}),
+]

@@ -1,4 +1,5 @@
 from django.urls import include, path
+from rest_framework.authtoken.views import obtain_auth_token
 from rest_framework.routers import DefaultRouter
 
 from apps.accounts.api_views import ProfileDetailAPIView
@@ -49,6 +50,7 @@ router.register("dokumente", DokumentViewSet, basename="dokument")
 router.register("notizeintraege", NotizeintragViewSet, basename="notizeintrag")
 
 urlpatterns = [
+    path("auth/token/", obtain_auth_token, name="api-token-auth"),
     path("profile/", ProfileDetailAPIView.as_view(), name="profile-detail"),
     path("", include(router.urls)),
 ]
