@@ -74,6 +74,20 @@
                 <a href="{{ next }}" role="button" class="secondary">Abbrechen</a>
             </div>
         </form>
+
+        {% if projekt %}
+        <div class="form-danger-zone">
+            <div>
+                <strong>Projekt löschen</strong>
+                <p>Das kann nicht rückgängig gemacht werden. Zugehörige ToDos bleiben erhalten, verlieren aber die Projekt-Zuordnung.</p>
+            </div>
+            <form method="post" action="{% url 'goals:projekt-delete' pk=projekt.pk %}" onsubmit="return confirm('Projekt „{{ projekt.title|escapejs }}“ wirklich endgültig löschen?');">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ next }}">
+                <button type="submit" class="danger-button"><i class="bi bi-trash3"></i> Löschen</button>
+            </form>
+        </div>
+        {% endif %}
     </div>
     {% endif %}
 </div>

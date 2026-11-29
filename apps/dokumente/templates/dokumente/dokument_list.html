@@ -3,7 +3,7 @@
 {% block title %}Dokumente — Fokus App{% endblock %}
 
 {% block content %}
-<div class="page-header">
+<div class="page-header" style="margin-top: 1.5rem;">
     <h1>Dokumente</h1>
     <div class="page-header-actions">
         <a href="{% url 'dokumente:add' %}{% if selected_type %}?type={{ selected_type }}{% endif %}" role="button" target="_blank" rel="noopener">+ Neues Dokument</a>
@@ -47,10 +47,25 @@
                 <thead>
                     <tr>
                         <th></th>
-                        <th>Titel</th>
+                        <th>
+                            <a class="list-sort-link {% if sort_field == 'title' %}is-active{% endif %}" href="{% querystring sort='title' dir=sort_links.title %}">
+                                Titel
+                                {% if sort_field == 'title' %}<i class="bi {% if sort_dir == 'asc' %}bi-caret-up-fill{% else %}bi-caret-down-fill{% endif %}"></i>{% endif %}
+                            </a>
+                        </th>
                         <th>Status</th>
-                        <th>Bewertung</th>
-                        <th>Genre</th>
+                        <th>
+                            <a class="list-sort-link {% if sort_field == 'rating' %}is-active{% endif %}" href="{% querystring sort='rating' dir=sort_links.rating %}">
+                                Bewertung
+                                {% if sort_field == 'rating' %}<i class="bi {% if sort_dir == 'asc' %}bi-caret-up-fill{% else %}bi-caret-down-fill{% endif %}"></i>{% endif %}
+                            </a>
+                        </th>
+                        <th>
+                            <a class="list-sort-link {% if sort_field == 'genre' %}is-active{% endif %}" href="{% querystring sort='genre' dir=sort_links.genre %}">
+                                Genre
+                                {% if sort_field == 'genre' %}<i class="bi {% if sort_dir == 'asc' %}bi-caret-up-fill{% else %}bi-caret-down-fill{% endif %}"></i>{% endif %}
+                            </a>
+                        </th>
                         <th></th>
                     </tr>
                 </thead>

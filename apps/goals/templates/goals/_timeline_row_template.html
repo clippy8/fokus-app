@@ -14,5 +14,9 @@
         <label>Von <input type="date" class="manual-start"></label>
         <label>Bis <input type="date" class="manual-end"></label>
         <a class="edit-link" href="#">Bearbeiten</a>
+        <form class="delete-link-form" method="post" action="#" onsubmit="return confirm('Projekt wirklich endgültig löschen?');">
+            {% csrf_token %}
+            <button type="submit" class="delete-link">Löschen</button>
+        </form>
     </div>
 </div>

@@ -1,5 +1,6 @@
 from datetime import date
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.http import JsonResponse
@@ -354,6 +355,17 @@ def projekt_edit(request, pk):
         "goals/projekt_create_form.html",
         {"form": form, "projekt": projekt, "next": next_url},
     )
+
+
+@require_POST
+@login_required
+def projekt_delete(request, pk):
+    projekt = get_object_or_404(Projekt, pk=pk, meilenstein__jahresziel__user=request.user)
+    title = projekt.title
+    next_url = request.POST.get("next") or reverse("goals:projekt-timeline")
+    projekt.delete()
+    messages.success(request, f"Projekt '{title}' gelöscht.")
+    return redirect(next_url)
 
 
 @require_POST

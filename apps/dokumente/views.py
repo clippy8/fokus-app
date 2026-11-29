@@ -40,6 +40,12 @@ GENRE_PLACEHOLDERS = {
 
 DEFAULT_GENRE_PLACEHOLDER = "z. B. Genre"
 
+SORT_FIELDS = {
+    "title": {"key": lambda d: d.title.lower(), "default_dir": "asc"},
+    "genre": {"key": lambda d: d.genre.name.lower() if d.genre else "", "default_dir": "asc"},
+    "rating": {"key": lambda d: d.rating or 0, "default_dir": "desc"},
+}
+
 
 def _genres_by_type(user):
     return [
@@ -75,8 +81,18 @@ def dokument_list(request):
     if not show_archived:
         dokumente = dokumente.exclude(archiviert=True)
 
+    sort_field = request.GET.get("sort", "")
+    sort_config = SORT_FIELDS.get(sort_field)
+    sort_dir = request.GET.get("dir", "")
+    if sort_dir not in ("asc", "desc"):
+        sort_dir = sort_config["default_dir"] if sort_config else ""
+
+    dokumente_list = list(dokumente)
+    if sort_config:
+        dokumente_list.sort(key=sort_config["key"], reverse=sort_dir == "desc")
+
     type_order = [value for value, _ in Dokument.TYPE_CHOICES]
-    dokumente_sorted = sorted(dokumente, key=lambda d: type_order.index(d.type))
+    dokumente_sorted = sorted(dokumente_list, key=lambda d: type_order.index(d.type))
     for d in dokumente_sorted:
         d.status_pill_class = STATUS_PILL[d.status]
 
@@ -95,6 +111,13 @@ def dokument_list(request):
             }
         )
 
+    sort_links = {}
+    for field, config in SORT_FIELDS.items():
+        if sort_field == field:
+            sort_links[field] = "asc" if sort_dir == "desc" else "desc"
+        else:
+            sort_links[field] = config["default_dir"]
+
     context = {
         "type_groups": type_groups,
         "type_choices": Dokument.TYPE_CHOICES,
@@ -103,6 +126,9 @@ def dokument_list(request):
         "selected_status": selected_status,
         "favorite_only": favorite_only,
         "show_archived": show_archived,
+        "sort_field": sort_field,
+        "sort_dir": sort_dir,
+        "sort_links": sort_links,
         "next": request.get_full_path(),
     }
     return render(request, "dokumente/dokument_list.html", context)
@@ -115,7 +141,7 @@ def dokument_add(request):
         form = DokumentForm(request.POST, request.FILES, instance=Dokument(user=request.user), user=request.user)
         if form.is_valid():
             form.save()
-            return redirect(next_url)
+            return render(request, "dokumente/_close_tab.html", {"next": next_url})
     else:
         initial = {}
         preselected_type = request.GET.get("type")

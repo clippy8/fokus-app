@@ -5,6 +5,10 @@
             <div class="tray-item" draggable="true" data-id="{{ p.id }}">
                 <i class="bi bi-grip-vertical"></i>{{ p.title }}
                 <a class="tray-item-edit" href="{% url 'goals:projekt-edit' pk=p.id %}" draggable="false" title="Bearbeiten"><i class="bi bi-pencil"></i></a>
+                <form class="tray-item-delete-form" method="post" action="{% url 'goals:projekt-delete' pk=p.id %}" onsubmit="return confirm('Projekt „{{ p.title|escapejs }}“ wirklich endgültig löschen?');">
+                    {% csrf_token %}
+                    <button type="submit" class="tray-item-delete" draggable="false" title="Löschen"><i class="bi bi-trash3"></i></button>
+                </form>
             </div>
         {% empty %}
             <p class="dash-empty" style="margin: 0;">Alle Projekte sind eingeplant.</p>

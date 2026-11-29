@@ -27,9 +27,11 @@ class Habit(models.Model):
 
     def clean(self):
         if self.active:
-            qs = Habit.objects.filter(user=self.user, active=True).exclude(pk=self.pk)
+            qs = Habit.objects.filter(user=self.user, active=True, frequency=self.frequency).exclude(pk=self.pk)
             if qs.count() >= MAX_ACTIVE_HABITS:
-                raise ValidationError(f"Maximum of {MAX_ACTIVE_HABITS} active habits reached.")
+                raise ValidationError(
+                    f"Maximum of {MAX_ACTIVE_HABITS} active {self.get_frequency_display()} habits reached."
+                )
 
     def save(self, *args, **kwargs):
         self.full_clean()

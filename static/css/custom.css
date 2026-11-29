@@ -639,6 +639,29 @@
     border-bottom: 1px solid var(--sb-border, #e7e8ec);
 }
 
+.list-sort-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: inherit;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.list-sort-link:hover {
+    color: var(--ink-950);
+}
+
+.list-sort-link.is-active {
+    color: var(--ink-950);
+    font-weight: 700;
+}
+
+.list-sort-link i {
+    font-size: 0.7rem;
+}
+
 .list-table tbody tr {
     border-bottom: 1px solid var(--sb-border, #e7e8ec);
     transition: background 0.1s ease;
@@ -1091,6 +1114,30 @@ a.history-day:hover {
     color: inherit;
 }
 
+.tray-item-delete-form {
+    display: inline-flex;
+    margin: 0;
+}
+
+.tray-item-delete {
+    display: inline-flex;
+    background: none;
+    border: 0;
+    padding: 0;
+    margin: 0 0 0 0.15rem;
+    color: var(--pico-muted-color);
+    cursor: pointer;
+}
+
+.tray-item-delete:hover {
+    color: var(--sb-danger);
+}
+
+.tray-item-delete i {
+    color: inherit;
+    font-size: 0.8rem;
+}
+
 #timeline-scroll {
     overflow-x: auto;
     background: var(--surface);
@@ -1275,12 +1322,36 @@ a.history-day:hover {
 }
 
 .manual-dates .edit-link {
+    font-family: "Inter", sans-serif;
+    font-size: 0.8rem;
     font-weight: 600;
     color: #2156c9;
     text-decoration: none;
 }
 
 .manual-dates .edit-link:hover {
+    text-decoration: underline;
+}
+
+.delete-link-form {
+    display: inline-flex;
+    margin: 0;
+}
+
+.manual-dates .delete-link {
+    background: none;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    width: auto;
+    font-family: "Inter", sans-serif;
+    font-weight: 600;
+    font-size: 0.8rem;
+    color: var(--sb-danger);
+    cursor: pointer;
+}
+
+.manual-dates .delete-link:hover {
     text-decoration: underline;
 }
 
@@ -1415,6 +1486,11 @@ a.history-day:hover {
     border: 1px solid var(--sb-border);
     border-radius: 999px;
     padding: 0.35rem 0.85rem;
+}
+
+.dash-streak-pill.is-zero {
+    color: var(--pico-muted-color);
+    background: var(--surface);
 }
 
 .dash-locked-notice {
@@ -2369,6 +2445,56 @@ a.history-day:hover {
     font-family: "Inter", sans-serif;
     font-size: 0.9rem;
     padding: 0.6rem 1.3rem;
+}
+
+.form-danger-zone {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    margin-top: 2rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--sb-danger-border);
+    border-radius: 12px;
+    background: var(--sb-danger-bg);
+}
+
+.form-danger-zone strong {
+    display: block;
+    color: var(--ink-950);
+    font-family: "Inter", sans-serif;
+    font-size: 0.9rem;
+}
+
+.form-danger-zone p {
+    margin: 0.15rem 0 0;
+    color: var(--pico-muted-color);
+    font-size: 0.8rem;
+}
+
+.danger-button {
+    width: auto;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    font-family: "Inter", sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 0.55rem 1.1rem;
+    border: 1px solid var(--sb-danger-border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--sb-danger);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.danger-button:hover {
+    background: var(--sb-danger);
+    border-color: var(--sb-danger);
+    color: #fff;
 }
 
 /* Jahresziele / Meilensteine / Projekte — combined goals overview */

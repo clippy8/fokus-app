@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Gespeichert — Fokus App{% endblock %}
+
+{% block content %}
+<div class="form-page">
+    <div class="form-card" style="text-align: center;">
+        <span class="form-title-icon" style="--accent: #178a4c; margin: 0 auto 1rem;"><i class="bi bi-check-lg"></i></span>
+        <h1 style="font-size: 1.2rem; margin: 0 0 0.5rem;">Dokument gespeichert</h1>
+        <p class="goal-card-sub" style="margin: 0 0 1.25rem;">Dieser Tab schließt sich gleich automatisch.</p>
+        <a href="{{ next }}" role="button" class="secondary">Zur Übersicht</a>
+    </div>
+</div>
+<script>window.close();</script>
+{% endblock %}

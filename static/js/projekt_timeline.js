@@ -202,6 +202,7 @@
         row.querySelector('.bar-label').textContent = title;
         row.querySelector('.manual-dates').dataset.id = id;
         row.querySelector('.edit-link').setAttribute('href', '/goals/projekte/' + id + '/edit/');
+        row.querySelector('.delete-link-form').setAttribute('action', '/goals/projekte/' + id + '/delete/');
         positionBar(bar);
         updateManualInputs(row, startIso, endIso);
 

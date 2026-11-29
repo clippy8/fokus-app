@@ -21,6 +21,7 @@ urlpatterns = [
     path("projekte/uebersicht/", views.projekt_timeline, name="projekt-timeline"),
     path("projekte/<int:pk>/row/", views.projekt_row, name="projekt-row"),
     path("projekte/<int:pk>/edit/", views.projekt_edit, name="projekt-edit"),
+    path("projekte/<int:pk>/delete/", views.projekt_delete, name="projekt-delete"),
     path("projekte/<int:pk>/toggle-focus/", views.projekt_toggle_focus, name="projekt-toggle-focus"),
     path("projekte/<int:pk>/update-dates/", views.projekt_update_dates, name="projekt-update-dates"),
     path("todos/", views.todo_list, name="todo-list"),

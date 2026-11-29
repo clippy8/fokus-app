@@ -21,5 +21,9 @@
         <label>Von <input type="date" class="manual-start" value="{{ bar.projekt.start_date|date:'Y-m-d' }}"></label>
         <label>Bis <input type="date" class="manual-end" value="{{ bar.projekt.end_date|date:'Y-m-d' }}"></label>
         <a class="edit-link" href="{% url 'goals:projekt-edit' pk=bar.projekt.id %}">Bearbeiten</a>
+        <form class="delete-link-form" method="post" action="{% url 'goals:projekt-delete' pk=bar.projekt.id %}" onsubmit="return confirm('Projekt „{{ bar.projekt.title|escapejs }}“ wirklich endgültig löschen?');">
+            {% csrf_token %}
+            <button type="submit" class="delete-link">Löschen</button>
+        </form>
     </div>
 </div>

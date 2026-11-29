@@ -7,7 +7,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Jahresziel, Meilenstein, ProjectWeekFocus, Projekt
+from .models import Jahresziel, Meilenstein, ProjectWeekFocus, Projekt, Todo
 
 
 def make_ziel(user, title, **overrides):
@@ -279,6 +279,52 @@ class ProjektUpdateDatesViewTests(TestCase):
         self.projekt.refresh_from_db()
         self.assertIsNone(self.projekt.start_date)
         self.assertIsNone(self.projekt.end_date)
+
+
+class ProjektDeleteViewTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="carol", password="pw")
+        self.client.force_login(self.user)
+        ziel = make_ziel(self.user, "Ziel")
+        self.meilenstein = make_meilenstein(ziel, "M1")
+        self.projekt = Projekt.objects.create(meilenstein=self.meilenstein, title="P1")
+
+    def test_requires_login(self):
+        self.client.logout()
+        response = self.client.post(reverse("goals:projekt-delete", kwargs={"pk": self.projekt.pk}))
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(Projekt.objects.filter(pk=self.projekt.pk).exists())
+
+    def test_get_not_allowed(self):
+        response = self.client.get(reverse("goals:projekt-delete", kwargs={"pk": self.projekt.pk}))
+        self.assertEqual(response.status_code, 405)
+        self.assertTrue(Projekt.objects.filter(pk=self.projekt.pk).exists())
+
+    def test_deletes_projekt_and_redirects_to_timeline_by_default(self):
+        response = self.client.post(reverse("goals:projekt-delete", kwargs={"pk": self.projekt.pk}))
+        self.assertRedirects(response, reverse("goals:projekt-timeline"))
+        self.assertFalse(Projekt.objects.filter(pk=self.projekt.pk).exists())
+
+    def test_redirects_to_next_when_given(self):
+        response = self.client.post(
+            reverse("goals:projekt-delete", kwargs={"pk": self.projekt.pk}), {"next": reverse("goals:list")}
+        )
+        self.assertRedirects(response, reverse("goals:list"))
+
+    def test_related_todo_keeps_existing_but_loses_projekt_link(self):
+        todo = Todo.objects.create(user=self.user, title="T1", projekt=self.projekt)
+        self.client.post(reverse("goals:projekt-delete", kwargs={"pk": self.projekt.pk}))
+        todo.refresh_from_db()
+        self.assertIsNone(todo.projekt)
+
+    def test_other_users_project_is_not_reachable(self):
+        other_user = User.objects.create_user(username="dave", password="pw")
+        other_ziel = make_ziel(other_user, "Anderes Ziel")
+        other_meilenstein = make_meilenstein(other_ziel, "Anderer Meilenstein")
+        other_projekt = Projekt.objects.create(meilenstein=other_meilenstein, title="Fremdes Projekt")
+        response = self.client.post(reverse("goals:projekt-delete", kwargs={"pk": other_projekt.pk}))
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(Projekt.objects.filter(pk=other_projekt.pk).exists())
 
 
 class DateWidgetIsoFormatTests(TestCase):

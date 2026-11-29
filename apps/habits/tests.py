@@ -30,6 +30,19 @@ class HabitMaxActiveTests(TestCase):
         habit.save()
         Habit.objects.create(user=self.user, name="New active", frequency=Habit.DAILY)
 
+    def test_limit_applies_per_frequency_not_combined(self):
+        for i in range(5):
+            Habit.objects.create(user=self.user, name=f"Daily {i}", frequency=Habit.DAILY)
+        # 5 daily habits already active - a 6th weekly habit must still be allowed.
+        Habit.objects.create(user=self.user, name="Weekly 1", frequency=Habit.WEEKLY)
+        self.assertEqual(Habit.objects.filter(user=self.user, active=True).count(), 6)
+
+    def test_sixth_weekly_habit_raises_independently_of_daily_count(self):
+        for i in range(5):
+            Habit.objects.create(user=self.user, name=f"Weekly {i}", frequency=Habit.WEEKLY)
+        with self.assertRaises(ValidationError):
+            Habit.objects.create(user=self.user, name="Weekly 6", frequency=Habit.WEEKLY)
+
 
 class ToggleDailyViewTests(TestCase):
     def setUp(self):

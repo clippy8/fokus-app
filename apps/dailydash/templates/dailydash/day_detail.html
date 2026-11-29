@@ -11,8 +11,8 @@
         {% endif %}
     </div>
     <div class="dash-streaks">
-        <span class="dash-streak-pill" title="Alltag (Routinen, Tagebuch, Habits) – Streak"><i class="bi bi-calendar2-day"></i> Alltag 🔥 {{ app_streak.length }}</span>
-        <span class="dash-streak-pill" title="Sport – Streak"><i class="bi bi-activity"></i> Sport 🔥 {{ sport_streak.length }}</span>
+        <span class="dash-streak-pill {% if not app_streak.length %}is-zero{% endif %}" title="Alltag (Routinen, Tagebuch, Habits) – Streak"><i class="bi bi-calendar2-day"></i> Alltag {% if app_streak.length %}🔥{% endif %} {{ app_streak.length }}</span>
+        <span class="dash-streak-pill {% if not sport_streak.length %}is-zero{% endif %}" title="Sport – Streak"><i class="bi bi-activity"></i> Sport {% if sport_streak.length %}🔥{% endif %} {{ sport_streak.length }}</span>
     </div>
     {% if is_birthday %}
     <span class="dash-birthday">🎉 Alles Gute zum Geburtstag{% if user.first_name %}, {{ user.first_name }}{% endif %}!</span>
