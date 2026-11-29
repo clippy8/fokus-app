@@ -1,7 +1,6 @@
 import os
 
 from .base import *  # noqa: F401,F403
-from .base import BASE_DIR
 
 SECRET_KEY = os.environ["SECRET_KEY"]
 
@@ -11,8 +10,12 @@ ALLOWED_HOSTS = [h for h in os.environ.get("ALLOWED_HOSTS", "").split(",") if h]
 
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": os.environ.get("SQLITE_PATH", BASE_DIR / "db.sqlite3"),
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": os.environ.get("POSTGRES_DB", "fokus"),
+        "USER": os.environ.get("POSTGRES_USER", "fokus"),
+        "PASSWORD": os.environ.get("POSTGRES_PASSWORD", ""),
+        "HOST": os.environ.get("POSTGRES_HOST", "db"),
+        "PORT": os.environ.get("POSTGRES_PORT", "5432"),
     }
 }
 

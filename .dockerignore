@@ -6,4 +6,5 @@ __pycache__/
 .git/
 .claude/
 data/
+media/
 staticfiles/
