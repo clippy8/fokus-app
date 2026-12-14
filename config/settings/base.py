@@ -25,6 +25,7 @@ INSTALLED_APPS = [
     "apps.fitness",
     "apps.finanzen",
     "apps.dokumente",
+    "apps.notes",
     "apps.api",
 ]
 

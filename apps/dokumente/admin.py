@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Dokument, Genre, Notizeintrag
+from .models import Dokument, Genre
 
 
 @admin.register(Dokument)
@@ -13,9 +13,3 @@ class DokumentAdmin(admin.ModelAdmin):
 class GenreAdmin(admin.ModelAdmin):
     list_display = ("user", "type", "name")
     list_filter = ("user", "type")
-
-
-@admin.register(Notizeintrag)
-class NotizeintragAdmin(admin.ModelAdmin):
-    list_display = ("dokument", "created_at")
-    list_filter = ("dokument__user",)

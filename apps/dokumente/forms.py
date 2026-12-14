@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import Dokument, Genre, Notizeintrag
+from .models import Dokument, Genre
 
 
 class DokumentImageInput(forms.ClearableFileInput):
@@ -70,13 +70,3 @@ class DokumentForm(forms.ModelForm):
         if commit:
             dokument.save()
         return dokument
-
-
-class NotizeintragForm(forms.ModelForm):
-    class Meta:
-        model = Notizeintrag
-        fields = ["text"]
-        widgets = {
-            "text": forms.Textarea(attrs={"rows": 3, "placeholder": "Neue Notiz..."}),
-        }
-        labels = {"text": ""}

@@ -1,7 +1,7 @@
 from rest_framework import viewsets
 
-from .models import Dokument, Notizeintrag
-from .serializers import DokumentSerializer, NotizeintragSerializer
+from .models import Dokument
+from .serializers import DokumentSerializer
 
 
 class DokumentViewSet(viewsets.ModelViewSet):
@@ -13,11 +13,3 @@ class DokumentViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
-
-
-class NotizeintragViewSet(viewsets.ModelViewSet):
-    serializer_class = NotizeintragSerializer
-    filterset_fields = ["dokument"]
-
-    def get_queryset(self):
-        return Notizeintrag.objects.filter(dokument__user=self.request.user)

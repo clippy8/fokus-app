@@ -56,14 +56,10 @@ class NewWeeklyGoalForm(forms.ModelForm):
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["weekly_goal_projekt"].queryset = (
-            Projekt.objects.filter(meilenstein__jahresziel__user=user)
-            .exclude(status__in=[Projekt.COMPLETED, Projekt.ABANDONED])
-            .select_related("meilenstein", "meilenstein__jahresziel")
-        )
-        self.fields["weekly_goal_projekt"].label_from_instance = (
-            lambda p: f"{p.meilenstein.jahresziel.title} › {p.meilenstein.title} › {p.title}"
-        )
+        self.fields["weekly_goal_projekt"].queryset = Projekt.objects.filter(
+            meilenstein__jahresziel__user=user
+        ).exclude(status__in=[Projekt.COMPLETED, Projekt.ABANDONED])
+        self.fields["weekly_goal_projekt"].label_from_instance = lambda p: p.title
         self.fields["weekly_goal_projekt"].empty_label = "— kein Wochenziel —"
 
 

@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.contrib.contenttypes.fields import GenericRelation
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
@@ -163,6 +164,7 @@ class Projekt(models.Model):
     status = models.CharField(max_length=12, choices=STATUS_CHOICES, default=NOT_STARTED)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    notes = GenericRelation("notes.Note")
 
     class Meta:
         ordering = ["end_date", "id"]

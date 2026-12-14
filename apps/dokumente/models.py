@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.contrib.contenttypes.fields import GenericRelation
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
@@ -51,6 +52,7 @@ class Dokument(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    notes = GenericRelation("notes.Note")
 
     class Meta:
         ordering = ["-updated_at"]
@@ -84,15 +86,3 @@ class Genre(models.Model):
         if existing:
             return existing
         return cls.objects.create(user=user, type=doc_type, name=name)
-
-
-class Notizeintrag(models.Model):
-    dokument = models.ForeignKey(Dokument, on_delete=models.CASCADE, related_name="notizeintraege")
-    text = models.TextField()
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        ordering = ["created_at"]
-
-    def __str__(self):
-        return f"{self.dokument.title} — {self.created_at:%d.%m.%Y %H:%M}"

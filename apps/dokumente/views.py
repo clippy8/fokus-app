@@ -1,14 +1,15 @@
 from itertools import groupby
 
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
-from .forms import DokumentForm, NotizeintragForm
-from .models import Dokument, Genre, Notizeintrag
+from apps.notes import panel as notes_panel
+from apps.notes.models import Note
+
+from .forms import DokumentForm
+from .models import Dokument, Genre
 
 TYPE_META = {
     Dokument.BUCH: {"icon": "bi-book", "color": "#2156c9", "label": "Bücher"},
@@ -176,8 +177,8 @@ def dokument_edit(request, pk):
         "form": form,
         "dokument": dokument,
         "genres_by_type": _genres_by_type(request.user),
-        "notizeintraege": dokument.notizeintraege.all(),
-        "notizeintrag_form": NotizeintragForm(),
+        "notes": notes_panel.notes_for_parent(dokument),
+        "note_url_names": DOKUMENT_NOTE_URLS,
         "form_type_meta": TYPE_META.get(current_type, DEFAULT_TYPE_META),
         "next": next_url,
     }
@@ -201,35 +202,39 @@ def dokument_archive(request, pk):
     return redirect(request.POST.get("next") or reverse("dokumente:list"))
 
 
-@require_POST
-@login_required
-def notizeintrag_add(request, pk):
-    dokument = get_object_or_404(Dokument, pk=pk, user=request.user)
-    form = NotizeintragForm(request.POST)
-    if form.is_valid():
-        Notizeintrag.objects.create(dokument=dokument, text=form.cleaned_data["text"])
-    return redirect("dokumente:edit", pk=dokument.pk)
+DOKUMENT_NOTE_URLS = {
+    "add": "dokumente:notiz-add",
+    "detail": "dokumente:notiz-detail",
+    "delete": "dokumente:notiz-delete",
+    "export": "dokumente:notizen-export",
+}
 
 
 @require_POST
 @login_required
-def notizeintrag_delete(request, pk):
-    eintrag = get_object_or_404(Notizeintrag, pk=pk, dokument__user=request.user)
-    dokument_pk = eintrag.dokument_id
-    eintrag.delete()
-    return redirect("dokumente:edit", pk=dokument_pk)
+def dokument_notiz_add(request, pk):
+    dokument = get_object_or_404(Dokument, pk=pk, user=request.user)
+    return notes_panel.render_note_create(request, dokument, DOKUMENT_NOTE_URLS)
 
 
 @login_required
-def notizeintrag_download(request, pk):
+def dokument_notiz_detail(request, pk, note_pk):
     dokument = get_object_or_404(Dokument, pk=pk, user=request.user)
-    bloecke = [
-        f"[{eintrag.created_at:%d.%m.%Y %H:%M}]\n{eintrag.text}" for eintrag in dokument.notizeintraege.all()
-    ]
-    inhalt = "\n\n".join(bloecke) + "\n" if bloecke else ""
-    response = HttpResponse(inhalt, content_type="text/plain; charset=utf-8")
-    dateiname = slugify(dokument.title) or "notizen"
-    response["Content-Disposition"] = f'attachment; filename="{dateiname}-notizen.txt"'
-    return response
+    note = get_object_or_404(Note, pk=note_pk, **Note.scope_for(dokument))
+    return notes_panel.render_note_detail(request, dokument, note, DOKUMENT_NOTE_URLS)
+
+
+@require_POST
+@login_required
+def dokument_notiz_delete(request, pk, note_pk):
+    dokument = get_object_or_404(Dokument, pk=pk, user=request.user)
+    note = get_object_or_404(Note, pk=note_pk, **Note.scope_for(dokument))
+    return notes_panel.render_note_delete(request, dokument, note, DOKUMENT_NOTE_URLS)
+
+
+@login_required
+def dokument_notizen_export(request, pk):
+    dokument = get_object_or_404(Dokument, pk=pk, user=request.user)
+    return notes_panel.render_notes_export(dokument)
 
 

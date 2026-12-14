@@ -89,6 +89,10 @@
         </div>
         {% endif %}
     </div>
+
+    {% if projekt %}
+        {% include "notes/_panel.html" with parent=projekt url_names=note_url_names %}
+    {% endif %}
     {% endif %}
 </div>
 {% endblock %}

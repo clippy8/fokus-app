@@ -113,38 +113,7 @@
     </div>
 
     {% if dokument %}
-    <div class="dash-card" style="margin-top: 1.5rem;">
-        <div class="dash-card-header" style="--accent: #6b7280;">
-            <span class="dash-card-icon"><i class="bi bi-sticky"></i></span>
-            <h3>Notizen</h3>
-            <a href="{% url 'dokumente:notizeintrag-download' pk=dokument.pk %}" class="dash-card-action"><i class="bi bi-download"></i> Herunterladen</a>
-        </div>
-        <ul class="dash-mini-list">
-            {% for eintrag in notizeintraege %}
-            <li style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;">
-                <div>
-                    <div class="list-row-sub">{{ eintrag.created_at|date:"d.m.Y H:i" }}</div>
-                    <div style="white-space: pre-wrap;">{{ eintrag.text }}</div>
-                </div>
-                <form method="post" action="{% url 'dokumente:notizeintrag-delete' pk=eintrag.pk %}">
-                    {% csrf_token %}
-                    <button type="submit" style="background: none; border: 0; padding: 0; width: auto; color: var(--sb-danger); font-size: 0.85rem;">Löschen</button>
-                </form>
-            </li>
-            {% empty %}
-            <li class="dash-empty">Noch keine Notizen.</li>
-            {% endfor %}
-        </ul>
-        <form method="post" action="{% url 'dokumente:notizeintrag-add' pk=dokument.pk %}" style="margin-top: 1rem;">
-            {% csrf_token %}
-            <div class="form-field">
-                {{ notizeintrag_form.text }}
-            </div>
-            <div class="form-actions">
-                <button type="submit">Notiz hinzufügen</button>
-            </div>
-        </form>
-    </div>
+        {% include "notes/_panel.html" with parent=dokument url_names=note_url_names %}
     {% endif %}
 </div>
 

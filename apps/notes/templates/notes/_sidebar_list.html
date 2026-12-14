@@ -1,0 +1,10 @@
+<ul class="notes-sidebar-list" id="notes-sidebar-list" hx-swap-oob="true">
+    {% for n in notes %}
+    <li>
+        <a href="#" class="notes-sidebar-item{% if n.pk == active_note_id %} active{% endif %}"
+           hx-get="{% url url_names.detail parent.pk n.pk %}" hx-target="#notes-editor-pane">{{ n.title }}</a>
+    </li>
+    {% empty %}
+    <li class="dash-empty">Noch keine Notizen.</li>
+    {% endfor %}
+</ul>

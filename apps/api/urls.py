@@ -4,7 +4,7 @@ from rest_framework.routers import DefaultRouter
 
 from apps.accounts.api_views import ProfileDetailAPIView
 from apps.dailydash.api_views import DayRoutineCheckViewSet, DayViewSet, RoutineItemViewSet
-from apps.dokumente.api_views import DokumentViewSet, NotizeintragViewSet
+from apps.dokumente.api_views import DokumentViewSet
 from apps.finanzen.api_views import FinanceEntryViewSet
 from apps.fitness.api_views import (
     BodyMeasurementViewSet,
@@ -23,6 +23,7 @@ from apps.goals.api_views import (
     TodoViewSet,
 )
 from apps.habits.api_views import DailyHabitCheckViewSet, HabitViewSet, WeeklyHabitCheckViewSet
+from apps.notes.api_views import NoteViewSet
 from apps.reviews.api_views import WeeklyReviewViewSet
 
 router = DefaultRouter()
@@ -47,7 +48,7 @@ router.register("body-measurements", BodyMeasurementViewSet, basename="body-meas
 router.register("food-log-entries", FoodLogEntryViewSet, basename="food-log-entry")
 router.register("finance-entries", FinanceEntryViewSet, basename="finance-entry")
 router.register("dokumente", DokumentViewSet, basename="dokument")
-router.register("notizeintraege", NotizeintragViewSet, basename="notizeintrag")
+router.register("notes", NoteViewSet, basename="note")
 
 urlpatterns = [
     path("auth/token/", obtain_auth_token, name="api-token-auth"),

@@ -1,0 +1,31 @@
+<div class="notes-editor" id="notes-editor-{{ note.pk }}">
+    <form data-save-url="{% url url_names.detail parent.pk note.pk %}">
+        {% csrf_token %}
+
+        <div class="notes-editor-head">
+            {{ form.title }}
+            <button
+                type="button"
+                class="notes-delete-btn"
+                title="Notiz löschen"
+                hx-confirm="Notiz „{{ note.title|escapejs }}“ wirklich löschen?"
+                hx-post="{% url url_names.delete parent.pk note.pk %}"
+                hx-target="#notes-editor-pane"
+            ><i class="bi bi-trash3"></i></button>
+        </div>
+        {% if form.title.errors %}<div class="form-field-error">{{ form.title.errors|join:", " }}</div>{% endif %}
+
+        <div class="notes-live-preview" id="notes-live-preview-{{ note.pk }}">
+            {% for block in blocks %}
+            <div class="note-block" data-raw="{{ block.raw }}">{{ block.html|safe }}</div>
+            {% endfor %}
+            <div class="note-block note-block--new" data-raw="">
+                <p class="note-block-placeholder">+ Zeile hinzufügen</p>
+            </div>
+        </div>
+
+        <div class="notes-save-status" id="notes-save-status-{{ note.pk }}">
+            <span class="notes-save-ok"><i class="bi bi-check2"></i> Gespeichert {{ note.updated_at|date:"H:i" }}</span>
+        </div>
+    </form>
+</div>

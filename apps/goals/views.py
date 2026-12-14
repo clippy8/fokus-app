@@ -10,12 +10,21 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.dokumente.models import Dokument
+from apps.notes import panel as notes_panel
+from apps.notes.models import Note
 
 from .forms import JahreszielForm, MeilensteinForm, ProjektCreateForm, ProjektForm, TodoForm
 from .models import Jahresziel, Meilenstein, ProjectWeekFocus, Projekt, Todo
 from .services import build_timeline_context
 
 ACCENTS = ["#f2994a", "#5ec8e0", "#8b5cf6"]
+
+PROJEKT_NOTE_URLS = {
+    "add": "goals:projekt-notiz-add",
+    "detail": "goals:projekt-notiz-detail",
+    "delete": "goals:projekt-notiz-delete",
+    "export": "goals:projekt-notizen-export",
+}
 
 
 def _is_htmx(request):
@@ -353,7 +362,13 @@ def projekt_edit(request, pk):
     return render(
         request,
         "goals/projekt_create_form.html",
-        {"form": form, "projekt": projekt, "next": next_url},
+        {
+            "form": form,
+            "projekt": projekt,
+            "next": next_url,
+            "notes": notes_panel.notes_for_parent(projekt),
+            "note_url_names": PROJEKT_NOTE_URLS,
+        },
     )
 
 
@@ -477,3 +492,31 @@ def projekt_update_dates(request, pk):
             "end_date": new_end.isoformat() if new_end else None,
         }
     )
+
+
+@require_POST
+@login_required
+def projekt_notiz_add(request, pk):
+    projekt = get_object_or_404(Projekt, pk=pk, meilenstein__jahresziel__user=request.user)
+    return notes_panel.render_note_create(request, projekt, PROJEKT_NOTE_URLS)
+
+
+@login_required
+def projekt_notiz_detail(request, pk, note_pk):
+    projekt = get_object_or_404(Projekt, pk=pk, meilenstein__jahresziel__user=request.user)
+    note = get_object_or_404(Note, pk=note_pk, **Note.scope_for(projekt))
+    return notes_panel.render_note_detail(request, projekt, note, PROJEKT_NOTE_URLS)
+
+
+@require_POST
+@login_required
+def projekt_notiz_delete(request, pk, note_pk):
+    projekt = get_object_or_404(Projekt, pk=pk, meilenstein__jahresziel__user=request.user)
+    note = get_object_or_404(Note, pk=note_pk, **Note.scope_for(projekt))
+    return notes_panel.render_note_delete(request, projekt, note, PROJEKT_NOTE_URLS)
+
+
+@login_required
+def projekt_notizen_export(request, pk):
+    projekt = get_object_or_404(Projekt, pk=pk, meilenstein__jahresziel__user=request.user)
+    return notes_panel.render_notes_export(projekt)

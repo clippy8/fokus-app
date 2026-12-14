@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Dokument, Genre, Notizeintrag
+from .models import Dokument, Genre
 
 
 class GenreField(serializers.SlugRelatedField):
@@ -33,16 +33,3 @@ class DokumentSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = ["id", "created_at", "updated_at"]
-
-
-class NotizeintragSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Notizeintrag
-        fields = ["id", "dokument", "text", "created_at"]
-        read_only_fields = ["id", "created_at"]
-
-    def validate_dokument(self, value):
-        request = self.context.get("request")
-        if request and value.user != request.user:
-            raise serializers.ValidationError("Ungültiges Dokument.")
-        return value

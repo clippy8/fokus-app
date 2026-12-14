@@ -632,6 +632,53 @@
     vertical-align: middle;
 }
 
+/*
+ * Jede Genre-/Kategorie-Gruppe rendert eine eigene <table>. Unter
+ * table-layout:auto berechnet jede Tabelle ihre Spaltenbreiten unabhängig
+ * vom Inhalt, wodurch z.B. die Genre-Spalte je nach Gruppe unterschiedlich
+ * breit wird. list-table-fixed erzwingt stattdessen feste, gruppenübergreifend
+ * konsistente Spaltenbreiten über die list-col-* Klassen.
+ */
+.list-table-fixed {
+    table-layout: fixed;
+}
+
+.list-table-fixed thead th {
+    white-space: nowrap;
+}
+
+.list-table-fixed .list-col-icon {
+    width: 72px;
+}
+
+.list-table-fixed .list-col-status {
+    width: 160px;
+}
+
+.list-table-fixed .list-col-rating {
+    width: 120px;
+}
+
+.list-table-fixed .list-col-genre {
+    width: 140px;
+}
+
+.list-table-fixed .list-col-category {
+    width: 180px;
+}
+
+.list-table-fixed .list-col-muscle {
+    width: 170px;
+}
+
+.list-table-fixed .list-col-count {
+    width: 90px;
+}
+
+.list-table-fixed .list-col-actions {
+    width: 150px;
+}
+
 .list-table thead th {
     font-weight: 500;
     font-size: 0.78rem;
@@ -2884,4 +2931,298 @@ a.history-day:hover {
     font-weight: 600;
     color: var(--ink-950);
     margin-bottom: 0.5rem;
+}
+
+/* Notes panel: Obsidian-like markdown notes for Projekte & Dokumente */
+.notes-panel {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 1.25rem;
+    align-items: start;
+}
+
+.notes-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.notes-sidebar-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    max-height: 420px;
+    overflow-y: auto;
+}
+
+.notes-sidebar-item {
+    display: block;
+    padding: 0.45rem 0.6rem;
+    border-radius: 8px;
+    font-family: "Inter", sans-serif;
+    font-size: 0.87rem;
+    color: var(--ink-950);
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.notes-sidebar-item:hover {
+    background: var(--sb-hover);
+}
+
+.notes-sidebar-item.active {
+    background: color-mix(in srgb, var(--ember-500) 14%, var(--surface));
+    color: var(--ink-950);
+    font-weight: 600;
+}
+
+.notes-new-btn {
+    width: auto;
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-family: "Inter", sans-serif;
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 0.4rem 0.7rem;
+    border: 1px dashed var(--sb-border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--pico-muted-color);
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.notes-new-btn:hover {
+    border-color: var(--ember-500);
+    color: var(--ember-500);
+}
+
+.notes-editor-pane {
+    min-height: 120px;
+}
+
+.notes-empty-state {
+    padding: 2rem 1rem;
+    text-align: center;
+}
+
+.notes-editor-head {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.6rem;
+}
+
+.notes-editor-head .form-title-input {
+    font-size: 1.15rem;
+}
+
+.notes-delete-btn {
+    width: auto;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: 0;
+    padding: 0.3rem;
+    color: var(--pico-muted-color);
+    cursor: pointer;
+    border-radius: 6px;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.notes-delete-btn:hover {
+    background: var(--sb-danger-bg);
+    color: var(--sb-danger);
+}
+
+.notes-live-preview {
+    font-family: "Inter", sans-serif;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--ink-950);
+    min-height: 2.5rem;
+}
+
+.note-block {
+    cursor: text;
+    padding: 0.15rem 0.5rem;
+    margin: 0 -0.5rem;
+    border-radius: 6px;
+    transition: background 0.1s ease;
+}
+
+.note-block:hover {
+    background: var(--sb-hover);
+}
+
+.note-block--editing {
+    cursor: auto;
+    background: transparent;
+}
+
+.note-block--new {
+    min-height: 1.6rem;
+}
+
+.note-block-placeholder {
+    margin: 0;
+    color: var(--pico-muted-color);
+    font-style: italic;
+}
+
+.note-block-source {
+    display: block;
+    width: 100%;
+    resize: none;
+    overflow: hidden;
+    border: 1px solid var(--ember-500);
+    border-radius: 6px;
+    padding: 0.25rem 0.4rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    line-height: 1.55;
+    background: var(--surface);
+    color: var(--ink-950);
+}
+
+.note-block-source:focus {
+    outline: none;
+}
+
+.note-block > :first-child {
+    margin-top: 0;
+}
+
+.note-block > :last-child {
+    margin-bottom: 0;
+}
+
+.notes-live-preview h1,
+.notes-live-preview h2,
+.notes-live-preview h3,
+.notes-live-preview h4,
+.notes-live-preview h5,
+.notes-live-preview h6 {
+    font-weight: 700;
+    line-height: 1.3;
+    margin: 0;
+}
+
+.notes-live-preview h1 { font-size: 1.3rem; }
+.notes-live-preview h2 { font-size: 1.15rem; }
+.notes-live-preview h3 { font-size: 1.04rem; }
+
+.notes-live-preview p { margin: 0; }
+
+.notes-live-preview ul,
+.notes-live-preview ol {
+    margin: 0;
+    padding-left: 1.4em;
+}
+
+.notes-live-preview blockquote {
+    margin: 0;
+    padding: 0.4rem 0.9rem;
+    border-left: 3px solid var(--ember-500);
+    color: var(--pico-muted-color);
+    background: var(--sb-hover);
+    border-radius: 0 8px 8px 0;
+}
+
+.notes-live-preview code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85em;
+    background: var(--sb-hover);
+    padding: 0.1em 0.35em;
+    border-radius: 5px;
+}
+
+.notes-live-preview pre {
+    margin: 0;
+    padding: 0.75rem 0.9rem;
+    background: var(--sb-hover);
+    border-radius: 10px;
+    overflow-x: auto;
+}
+
+.notes-live-preview pre code {
+    background: none;
+    padding: 0;
+}
+
+.notes-live-preview table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+    font-size: 0.86rem;
+}
+
+.notes-live-preview th,
+.notes-live-preview td {
+    border: 1px solid var(--sb-border);
+    padding: 0.4rem 0.6rem;
+    text-align: left;
+}
+
+.notes-live-preview hr {
+    border: 0;
+    border-top: 1px solid var(--sb-border);
+    margin: 0.5em 0;
+}
+
+.notes-save-status {
+    margin-top: 0.5rem;
+    font-family: "Inter", sans-serif;
+    font-size: 0.78rem;
+}
+
+.notes-save-ok {
+    color: var(--pico-muted-color);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.notes-save-error {
+    color: var(--sb-danger);
+}
+
+.wikilink {
+    color: var(--ember-500);
+    text-decoration: none;
+    border-bottom: 1px dashed color-mix(in srgb, var(--ember-500) 60%, transparent);
+    cursor: pointer;
+}
+
+.wikilink:hover {
+    border-bottom-style: solid;
+}
+
+.wikilink-broken {
+    color: var(--sb-danger);
+    opacity: 0.75;
+    border-bottom: 1px dotted currentColor;
+    cursor: default;
+}
+
+@media (max-width: 860px) {
+    .notes-panel {
+        grid-template-columns: 1fr;
+    }
+
+    .notes-sidebar-list {
+        flex-direction: row;
+        flex-wrap: wrap;
+        max-height: none;
+        overflow-y: visible;
+    }
 }
