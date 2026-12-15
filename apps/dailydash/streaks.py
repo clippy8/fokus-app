@@ -78,6 +78,7 @@ def compute_sport_streak(user, today=None):
         .values_list("day__date", flat=True)
         .distinct()
     )
+    earliest_workout_date = min(workout_dates) if workout_dates else None
 
     def has_nearby_activity(d):
         # A rest day only extends the streak if it sits amid genuine recent activity -
@@ -90,6 +91,13 @@ def compute_sport_streak(user, today=None):
     misses_in_week = 0
     d = today - timedelta(days=1)
     while d >= window_start:
+        if earliest_workout_date is None or d < earliest_workout_date:
+            # Never forgive a rest day that predates the user's very first logged
+            # workout - otherwise a brand-new workout "justifies" phantom Joker
+            # days before any activity ever happened (has_nearby_activity looks
+            # both backward and forward from d).
+            break
+
         week_key = d.isocalendar()[:2]
         if week_key != current_week_key:
             current_week_key = week_key

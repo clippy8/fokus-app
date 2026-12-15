@@ -5,11 +5,12 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.fitness.models import Exercise, WorkoutSet
 from apps.habits.models import DailyHabitCheck, Habit
 
 from .models import Day, DayRoutineCheck, RoutineItem
 from .services import get_or_create_day, is_day_editable
-from .streaks import compute_app_usage_streak
+from .streaks import compute_app_usage_streak, compute_sport_streak
 
 
 class GetOrCreateDayTests(TestCase):
@@ -193,3 +194,33 @@ class AppUsageStreakTests(TestCase):
         result = compute_app_usage_streak(self.user, today=self.today)
         self.assertEqual(result["length"], 1)
         self.assertTrue(result["today_secured"])
+
+
+class SportStreakTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="alice", password="pw")
+        self.today = timezone.localdate()
+        self.exercise = Exercise.objects.create(user=self.user, name="Liegestütze")
+
+    def _log_workout(self, date):
+        day = get_or_create_day(self.user, date)
+        WorkoutSet.objects.create(user=self.user, exercise=self.exercise, day=day, set_number=1, reps=10)
+
+    def test_first_ever_workout_today_does_not_backdate_streak(self):
+        self._log_workout(self.today)
+        result = compute_sport_streak(self.user, today=self.today)
+        self.assertEqual(result["length"], 0)
+        self.assertTrue(result["today_secured"])
+
+    def test_rest_day_between_two_real_workouts_is_forgiven(self):
+        self._log_workout(self.today - timedelta(days=2))
+        self._log_workout(self.today - timedelta(days=1))
+        result = compute_sport_streak(self.user, today=self.today)
+        self.assertEqual(result["length"], 2)
+
+    def test_joker_rest_day_within_established_streak_still_counts(self):
+        self._log_workout(self.today - timedelta(days=3))
+        # today - 2 is a rest day amid genuine ongoing activity, so it's forgiven.
+        self._log_workout(self.today - timedelta(days=1))
+        result = compute_sport_streak(self.user, today=self.today)
+        self.assertEqual(result["length"], 3)
