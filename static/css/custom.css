@@ -47,7 +47,7 @@
     top: 0;
     align-self: flex-start;
     height: 100vh;
-    width: 240px;
+    width: 260px;
     flex-shrink: 0;
     transition: width 0.15s ease;
 }
@@ -69,7 +69,7 @@
 }
 
 .sidebar.collapsed:hover .sidebar-surface {
-    width: 240px;
+    width: 260px;
     box-shadow: 16px 0 32px rgba(15, 23, 42, 0.14);
 }
 
@@ -137,6 +137,20 @@
     background: var(--sb-hover) !important;
 }
 
+/* Expanding a submenu can make the nav taller than the window. The
+   scrollbar that then appears used to eat ~15px of the width, so every
+   entry got narrower. Keep its gutter always reserved (and thin) so the
+   content width never jumps; the icon-only rail doesn't need one. */
+.sidebar-nav {
+    scrollbar-width: thin;
+    scrollbar-gutter: stable;
+}
+
+.sidebar.collapsed:not(:hover) .sidebar-nav {
+    scrollbar-gutter: auto;
+    overflow-y: hidden !important;
+}
+
 .sidebar-nav ul {
     list-style: none;
     margin: 0;
@@ -186,7 +200,7 @@
 .sidebar-nav ul.sidebar-submenu {
     list-style: none;
     margin: 0.15rem 0 0;
-    padding: 0 0 0 1.6rem;
+    padding: 0 0 0 1.1rem;
     display: none;
     align-items: stretch;
 }
