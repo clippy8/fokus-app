@@ -19,9 +19,13 @@
                 <span class="form-title-icon" id="form-type-bubble" style="--accent: {{ form_type_meta.color }};">
                     <i class="bi {{ form_type_meta.icon }}"></i>
                 </span>
-                <div style="flex-grow: 1;">
+                <div style="flex-grow: 1;" class="media-lookup"{% if not dokument %} data-lookup-url="{% url 'dokumente:lookup' %}"{% endif %}>
                     {{ form.title }}
                     {% if form.title.errors %}<div class="form-field-error">{{ form.title.errors|join:", " }}</div>{% endif %}
+                    {% if not dokument %}
+                        <div class="media-lookup-hint" hidden></div>
+                        <ul class="media-lookup-menu" role="listbox" hidden></ul>
+                    {% endif %}
                 </div>
             </div>
 
@@ -102,6 +106,11 @@
                 <div class="form-field">
                     <label for="{{ form.image.id_for_label }}">Bild</label>
                     {{ form.image }}
+                    {{ form.image_url }}
+                    <div class="media-lookup-cover-note" hidden>
+                        <i class="bi bi-cloud-arrow-down"></i> <span></span>
+                        <a href="#" class="media-lookup-cover-remove">entfernen</a>
+                    </div>
                 </div>
             </div>
 
@@ -245,6 +254,197 @@
             rezeptFields.style.display = (select.value === 'rezept') ? '' : 'none';
         }
     });
+})();
+
+// Book/film suggestions from external databases (add form only).
+(function () {
+    var wrap = document.querySelector('.media-lookup[data-lookup-url]');
+    if (!wrap) return;
+    var lookupUrl = wrap.getAttribute('data-lookup-url');
+    var titleInput = document.getElementById('{{ form.title.id_for_label }}');
+    var typeSelect = document.getElementById('{{ form.type.id_for_label }}');
+    var genreInput = document.getElementById('{{ form.genre.id_for_label }}');
+    var urlInput = document.getElementById('{{ form.url.id_for_label }}');
+    var commentInput = document.getElementById('{{ form.comment.id_for_label }}');
+    // Last value we wrote into Kommentar: a new pick may replace it, but never
+    // text the user typed there.
+    var autoComment = '';
+    var imageUrlInput = document.getElementById('{{ form.image_url.id_for_label }}');
+    var imageFileInput = document.getElementById('{{ form.image.id_for_label }}');
+    var menu = wrap.querySelector('.media-lookup-menu');
+    var hint = wrap.querySelector('.media-lookup-hint');
+    var coverNote = document.querySelector('.media-lookup-cover-note');
+    var imageRow = document.querySelector('.form-image-row');
+    var originalPreview = imageRow ? imageRow.firstElementChild : null;
+    var sourceLabels = {buch: 'Buchdatenbank', film: 'Filmdatenbank'};
+
+    var timer = null, requestId = 0, pickId = 0, results = [], active = -1;
+
+    function lookupEnabled() { return typeSelect && sourceLabels[typeSelect.value]; }
+
+    function hideMenu() {
+        menu.hidden = true;
+        menu.innerHTML = '';
+        active = -1;
+    }
+    function showHint(text) {
+        hint.textContent = text || '';
+        hint.hidden = !text;
+    }
+
+    function render() {
+        menu.innerHTML = '';
+        results.forEach(function (r, i) {
+            var li = document.createElement('li');
+            li.className = 'media-lookup-item' + (i === active ? ' is-active' : '');
+            li.setAttribute('role', 'option');
+            li.dataset.index = i;
+            var thumb;
+            if (r.thumb_url) {
+                thumb = document.createElement('img');
+                thumb.src = r.thumb_url;
+                thumb.alt = '';
+                thumb.loading = 'lazy';
+            } else {
+                thumb = document.createElement('span');
+                thumb.innerHTML = '<i class="bi bi-image"></i>';
+            }
+            thumb.className = 'media-lookup-thumb';
+            var text = document.createElement('div');
+            text.className = 'media-lookup-text';
+            var t = document.createElement('div');
+            t.className = 'media-lookup-title';
+            t.textContent = r.title;
+            var sub = document.createElement('div');
+            sub.className = 'media-lookup-sub';
+            sub.textContent = [r.subtitle, r.genre, r.source].filter(Boolean).join(' · ');
+            text.appendChild(t);
+            text.appendChild(sub);
+            li.appendChild(thumb);
+            li.appendChild(text);
+            menu.appendChild(li);
+        });
+        menu.hidden = !results.length;
+    }
+
+    function search() {
+        var q = titleInput.value.trim();
+        if (!lookupEnabled() || q.length < 2) { hideMenu(); showHint(''); return; }
+        var myId = ++requestId;
+        showHint('Suche in der ' + sourceLabels[typeSelect.value] + ' …');
+        fetch(lookupUrl + '?type=' + encodeURIComponent(typeSelect.value) + '&q=' + encodeURIComponent(q), {
+            credentials: 'same-origin'
+        }).then(function (r) { return r.json(); }).then(function (data) {
+            if (myId !== requestId) return;
+            results = data.results || [];
+            active = -1;
+            render();
+            if (data.error) showHint(data.error);
+            else if (!results.length) showHint('Keine Treffer — Felder einfach selbst ausfüllen.');
+            else showHint('');
+        }).catch(function () {
+            if (myId !== requestId) return;
+            hideMenu();
+            showHint('Suche gerade nicht möglich.');
+        });
+    }
+
+    function setCover(r) {
+        if (!imageRow) return;
+        var current = imageRow.firstElementChild;
+        if (r && r.image_url) {
+            imageUrlInput.value = r.image_url;
+            var img = document.createElement('img');
+            img.src = r.thumb_url || r.image_url;
+            img.alt = '';
+            img.className = 'form-image-preview';
+            imageRow.replaceChild(img, current);
+            coverNote.querySelector('span').textContent = 'Cover von ' + r.source + ' wird beim Speichern übernommen.';
+            coverNote.hidden = false;
+        } else {
+            imageUrlInput.value = '';
+            if (originalPreview && current !== originalPreview) imageRow.replaceChild(originalPreview, current);
+            coverNote.hidden = true;
+        }
+    }
+
+    function setComment(text) {
+        if (!commentInput) return;
+        var current = commentInput.value.trim();
+        if (current && current !== autoComment) return;
+        commentInput.value = text;
+        autoComment = text;
+    }
+
+    function fillCreator(r) {
+        if (r.creator) {
+            setComment('Autor: ' + r.creator);
+        } else if (r.tmdb_id) {
+            setComment('');
+            var myPick = ++pickId;
+            fetch(lookupUrl + '?director_of=' + encodeURIComponent(r.tmdb_id), {credentials: 'same-origin'})
+                .then(function (resp) { return resp.json(); })
+                .then(function (data) {
+                    if (myPick === pickId && data.director) setComment('Regie: ' + data.director);
+                })
+                .catch(function () {});
+        } else {
+            setComment('');
+        }
+    }
+
+    function choose(i) {
+        var r = results[i];
+        if (!r) return;
+        titleInput.value = r.title;
+        if (genreInput && r.genre) genreInput.value = r.genre;
+        if (urlInput && r.url) urlInput.value = r.url;
+        if (!(imageFileInput && imageFileInput.files.length)) setCover(r);
+        fillCreator(r);
+        hideMenu();
+        showHint('');
+    }
+
+    titleInput.setAttribute('autocomplete', 'off');
+    titleInput.addEventListener('input', function () {
+        clearTimeout(timer);
+        timer = setTimeout(search, 350);
+    });
+    titleInput.addEventListener('keydown', function (e) {
+        if (menu.hidden) return;
+        if (e.key === 'ArrowDown') { active = Math.min(active + 1, results.length - 1); render(); e.preventDefault(); }
+        else if (e.key === 'ArrowUp') { active = Math.max(active - 1, 0); render(); e.preventDefault(); }
+        else if (e.key === 'Enter' && active >= 0) { choose(active); e.preventDefault(); }
+        else if (e.key === 'Escape') { hideMenu(); }
+    });
+    // mousedown (not click) so the choice happens before the input loses focus.
+    menu.addEventListener('mousedown', function (e) {
+        var li = e.target.closest('.media-lookup-item');
+        if (!li) return;
+        e.preventDefault();
+        choose(parseInt(li.dataset.index, 10));
+    });
+    titleInput.addEventListener('blur', function () { setTimeout(hideMenu, 150); });
+    titleInput.addEventListener('focus', function () { if (results.length && lookupEnabled()) render(); });
+    typeSelect.addEventListener('change', function () {
+        results = [];
+        hideMenu();
+        showHint('');
+        setCover(null);
+        pickId++;
+        setComment('');
+        if (lookupEnabled() && titleInput.value.trim().length >= 2) search();
+    });
+    coverNote.querySelector('.media-lookup-cover-remove').addEventListener('click', function (e) {
+        e.preventDefault();
+        setCover(null);
+    });
+    if (imageFileInput) {
+        // An own upload always wins over the database cover.
+        imageFileInput.addEventListener('change', function () {
+            if (imageFileInput.files.length) setCover(null);
+        });
+    }
 })();
 </script>
 {% endblock %}

@@ -1,5 +1,6 @@
 from django import forms
 
+from . import media_lookup
 from .models import Dokument, Genre
 
 
@@ -16,6 +17,9 @@ class DokumentForm(forms.ModelForm):
             attrs={"autocomplete": "off", "placeholder": "z. B. Fantasy", "class": "genre-combobox-input"}
         ),
     )
+    # Set by the book/film suggestion picker: cover is downloaded on save,
+    # unless the user uploaded an own image.
+    image_url = forms.URLField(required=False, widget=forms.HiddenInput, assume_scheme="https")
     field_order = [
         "type",
         "title",
@@ -64,9 +68,20 @@ class DokumentForm(forms.ModelForm):
         if self.instance and self.instance.genre_id:
             self.fields["genre"].initial = self.instance.genre.name
 
+    def clean_image_url(self):
+        url = self.cleaned_data.get("image_url")
+        if url and not media_lookup.is_allowed_image_url(url):
+            raise forms.ValidationError("Bildquelle wird nicht unterstützt.")
+        return url
+
     def save(self, commit=True):
         dokument = super().save(commit=False)
         dokument.genre = Genre.get_or_create_by_name(self.user, dokument.type, self.cleaned_data.get("genre"))
+        image_url = self.cleaned_data.get("image_url")
+        if image_url and not self.files.get(self.add_prefix("image")):
+            cover = media_lookup.download_image(image_url)
+            if cover:
+                dokument.image = cover
         if commit:
             dokument.save()
         return dokument

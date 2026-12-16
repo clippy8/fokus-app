@@ -7,6 +7,7 @@ app_name = "dokumente"
 urlpatterns = [
     path("", views.dokument_list, name="list"),
     path("add/", views.dokument_add, name="add"),
+    path("lookup/", views.dokument_lookup, name="lookup"),
     path("<int:pk>/edit/", views.dokument_edit, name="edit"),
     path("<int:pk>/delete/", views.dokument_delete, name="delete"),
     path("<int:pk>/archive/", views.dokument_archive, name="archive"),

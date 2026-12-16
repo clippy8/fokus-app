@@ -1,5 +1,5 @@
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .models import Dokument, Genre
@@ -112,3 +112,134 @@ class DokumentNotesAPITests(TestCase):
         self.assertEqual(response.status_code, 200, response.data)
         self.assertIsNone(response.data["genre"])
         self.assertIsNone(response.data["rating"])
+
+
+class MediaLookupTests(TestCase):
+    """External databases are mocked; only our glue code is tested here."""
+
+    def setUp(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        self.user = User.objects.create_user(username="lookup", password="pw")
+        self.client.force_login(self.user)
+
+    def _png_bytes(self, size=(40, 60)):
+        import io
+
+        from PIL import Image
+
+        buf = io.BytesIO()
+        Image.new("RGB", size, "red").save(buf, format="PNG")
+        return buf.getvalue()
+
+    def test_book_lookup_maps_open_library_result(self):
+        from unittest import mock
+
+        payload = {
+            "docs": [
+                {
+                    "key": "/works/OL1W",
+                    "title": "Der Schwarm",
+                    "author_name": ["Frank Schätzing"],
+                    "first_publish_year": 2004,
+                    "cover_i": 123,
+                    "subject": ["Fiction", "Thriller"],
+                }
+            ]
+        }
+        with mock.patch("apps.dokumente.media_lookup._get_json", return_value=payload):
+            response = self.client.get(reverse("dokumente:lookup"), {"type": "buch", "q": "schwarm"})
+        result = response.json()["results"][0]
+        self.assertEqual(result["title"], "Der Schwarm")
+        self.assertEqual(result["genre"], "Thriller")
+        self.assertEqual(result["url"], "https://openlibrary.org/works/OL1W")
+        self.assertEqual(result["image_url"], "https://covers.openlibrary.org/b/id/123-L.jpg")
+
+    @override_settings(TMDB_API_KEY="")
+    def test_film_lookup_without_key_reports_error(self):
+        response = self.client.get(reverse("dokumente:lookup"), {"type": "film", "q": "inception"})
+        self.assertIn("TMDB", response.json()["error"])
+
+    @override_settings(TMDB_API_KEY="abc")
+    def test_film_lookup_maps_tmdb_result(self):
+        from unittest import mock
+
+        def fake(url, headers=None):
+            if "/genre/" in url:
+                return {"genres": [{"id": 878, "name": "Science Fiction"}]}
+            return {
+                "results": [
+                    {"id": 27205, "title": "Inception", "original_title": "Inception",
+                     "release_date": "2010-07-15", "genre_ids": [878], "poster_path": "/p.jpg"}
+                ]
+            }
+
+        with mock.patch("apps.dokumente.media_lookup._get_json", side_effect=fake):
+            response = self.client.get(reverse("dokumente:lookup"), {"type": "film", "q": "inception"})
+        result = response.json()["results"][0]
+        self.assertEqual(result["genre"], "Science Fiction")
+        self.assertEqual(result["url"], "https://www.themoviedb.org/movie/27205")
+        self.assertEqual(result["image_url"], "https://image.tmdb.org/t/p/w500/p.jpg")
+
+    def test_other_types_return_nothing(self):
+        response = self.client.get(reverse("dokumente:lookup"), {"type": "rezept", "q": "pasta"})
+        self.assertEqual(response.json(), {"results": []})
+
+    def test_add_downloads_cover_from_image_url(self):
+        from unittest import mock
+
+        fake_response = mock.MagicMock()
+        fake_response.__enter__.return_value.read.return_value = self._png_bytes()
+        with mock.patch("apps.dokumente.media_lookup.urllib.request.urlopen", return_value=fake_response):
+            response = self.client.post(
+                reverse("dokumente:add"),
+                {"type": "buch", "title": "Der Schwarm", "status": "geplant", "genre": "Thriller",
+                 "image_url": "https://covers.openlibrary.org/b/id/123-L.jpg"},
+            )
+        self.assertEqual(response.status_code, 200)
+        dok = Dokument.objects.get(title="Der Schwarm")
+        self.assertTrue(dok.image.name.startswith("dokumente/cover_"))
+        self.assertTrue(dok.image.name.endswith(".png"))
+        dok.image.delete(save=False)
+
+    def test_add_rejects_foreign_image_host(self):
+        response = self.client.post(
+            reverse("dokumente:add"),
+            {"type": "buch", "title": "X", "status": "geplant", "image_url": "https://127.0.0.1/evil.png"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Dokument.objects.filter(title="X").exists())
+
+
+class MediaLookupCreatorTests(TestCase):
+    def setUp(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        self.user = User.objects.create_user(username="creator", password="pw")
+        self.client.force_login(self.user)
+
+    def test_book_result_carries_all_authors(self):
+        from unittest import mock
+
+        payload = {"docs": [{"key": "/works/OL1W", "title": "Good Omens",
+                             "author_name": ["Terry Pratchett", "Neil Gaiman"]}]}
+        with mock.patch("apps.dokumente.media_lookup._get_json", return_value=payload):
+            result = self.client.get(reverse("dokumente:lookup"), {"type": "buch", "q": "good omens"}).json()
+        self.assertEqual(result["results"][0]["creator"], "Terry Pratchett, Neil Gaiman")
+
+    @override_settings(TMDB_API_KEY="abc")
+    def test_director_lookup(self):
+        from unittest import mock
+
+        crew = {"crew": [{"job": "Producer", "name": "Emma Thomas"},
+                         {"job": "Director", "name": "Christopher Nolan"}]}
+        with mock.patch("apps.dokumente.media_lookup._get_json", return_value=crew) as get:
+            response = self.client.get(reverse("dokumente:lookup"), {"director_of": "27205"})
+        self.assertEqual(response.json(), {"director": "Christopher Nolan"})
+        self.assertIn("/movie/27205/credits", get.call_args[0][0])
+
+    def test_director_lookup_rejects_non_numeric_id(self):
+        response = self.client.get(reverse("dokumente:lookup"), {"director_of": "../x"})
+        self.assertEqual(response.json(), {"director": ""})

@@ -3226,3 +3226,88 @@ a.history-day:hover {
         overflow-y: visible;
     }
 }
+
+/* Dokumente: book/film suggestions from external databases */
+.media-lookup {
+    position: relative;
+}
+
+.media-lookup-hint {
+    margin-top: 0.35rem;
+    font-size: 0.8rem;
+    color: var(--pico-muted-color);
+}
+
+.media-lookup-menu {
+    position: absolute;
+    z-index: 1050;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin: 0.3rem 0 0;
+    padding: 0.4rem;
+    max-height: 380px;
+    overflow-y: auto;
+    list-style: none;
+    background: var(--surface);
+    border: 1px solid var(--sb-border);
+    border-radius: 12px;
+    box-shadow: 0 16px 40px -12px rgba(11, 18, 32, 0.25);
+}
+
+.media-lookup-menu li.media-lookup-item {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin: 0;
+    padding: 0.4rem 0.5rem;
+    border-radius: 8px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.media-lookup-item:hover,
+.media-lookup-item.is-active {
+    background: var(--sb-hover);
+}
+
+.media-lookup-thumb {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 34px;
+    height: 50px;
+    border-radius: 5px;
+    object-fit: cover;
+    background: var(--sb-bg);
+    color: var(--pico-muted-color);
+}
+
+.media-lookup-text {
+    min-width: 0;
+}
+
+.media-lookup-title {
+    font-family: "Inter", sans-serif;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--ink-950);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.media-lookup-sub {
+    font-size: 0.78rem;
+    color: var(--pico-muted-color);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.media-lookup-cover-note {
+    margin-top: 0.5rem;
+    font-size: 0.82rem;
+    color: var(--pico-muted-color);
+}
