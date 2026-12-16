@@ -103,6 +103,32 @@ class DashboardViewTests(TestCase):
         day.refresh_from_db()
         self.assertEqual(day.journal_text, "")
 
+    def test_journal_autosave_trigger_sits_on_textarea(self):
+        # Regression: with hx-trigger="... changed ..." on the <form>, htmx
+        # compared form.value (always undefined) and never sent the request.
+        import re
+
+        user = User.objects.create_user(username="fritz", password="pw")
+        self.client.force_login(user)
+        html = self.client.get(reverse("dailydash:day-detail", kwargs={"date": self.today.isoformat()})).content.decode()
+        textarea = re.search(r'<textarea name="journal_text"[^>]*>', html).group(0)
+        self.assertIn("hx-post=", textarea)
+        self.assertIn("hx-trigger=", textarea)
+        form = re.search(r'<form class="dash-journal"[^>]*>', html).group(0)
+        self.assertNotIn("hx-trigger", form)
+
+    def test_save_journal_persists_text(self):
+        user = User.objects.create_user(username="greta", password="pw")
+        self.client.force_login(user)
+        day = get_or_create_day(user, self.today)
+        response = self.client.post(
+            reverse("dailydash:journal-save", kwargs={"date": self.today.isoformat()}),
+            {"journal_text": "Guter Tag"},
+        )
+        self.assertEqual(response.status_code, 200)
+        day.refresh_from_db()
+        self.assertEqual(day.journal_text, "Guter Tag")
+
 
 class IsDayEditableTests(TestCase):
     def setUp(self):

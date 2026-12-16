@@ -68,9 +68,10 @@
                 </div>
             </div>
             <div class="dash-subheading">Tagebuch</div>
-            <form class="dash-journal" {% if not day_locked %}hx-post="{% url 'dailydash:journal-save' date=day.date|date:'Y-m-d' %}" hx-trigger="keyup changed delay:800ms" hx-target="#journal-save-status" hx-swap="innerHTML"{% endif %}>
+            <form class="dash-journal" onsubmit="return false;">
                 {% csrf_token %}
-                <textarea name="journal_text" rows="5" placeholder="Wie war dein Tag?" {% if day_locked %}disabled{% endif %}>{{ day.journal_text }}</textarea>
+                {# The trigger must sit on the textarea: htmx's "changed" compares the element's .value, which a <form> doesn't have, so on the form it never fired. "change" saves on blur, too. #}
+                <textarea name="journal_text" rows="5" placeholder="Wie war dein Tag?" {% if day_locked %}disabled{% else %}hx-post="{% url 'dailydash:journal-save' date=day.date|date:'Y-m-d' %}" hx-trigger="input changed delay:800ms, change" hx-target="#journal-save-status" hx-swap="innerHTML"{% endif %}>{{ day.journal_text }}</textarea>
                 <div id="journal-save-status"></div>
             </form>
         </div>
