@@ -366,3 +366,35 @@ class DateWidgetIsoFormatTests(TestCase):
         response = self.client.get(reverse("goals:projekt-edit", kwargs={"pk": self.projekt.pk}))
         self.assertContains(response, f'value="{self.projekt.start_date.isoformat()}"')
         self.assertContains(response, f'value="{self.projekt.end_date.isoformat()}"')
+
+
+class TodoAPICompletionTests(TestCase):
+    def setUp(self):
+        from rest_framework.test import APIClient
+
+        self.user = User.objects.create_user(username="alice", password="pw")
+        self.api = APIClient()
+        self.api.force_authenticate(user=self.user)
+        self.todo = Todo.objects.create(user=self.user, title="Steuer")
+
+    def test_marking_done_sets_completed_at_and_reopening_clears_it(self):
+        url = f"/api/v1/todos/{self.todo.pk}/"
+        response = self.api.patch(url, {"status": "done"}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNotNone(response.data["completed_at"])
+
+        response = self.api.patch(url, {"status": "open"}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.data["completed_at"])
+
+    def test_editing_title_keeps_completed_at(self):
+        url = f"/api/v1/todos/{self.todo.pk}/"
+        first = self.api.patch(url, {"status": "done"}, format="json").data["completed_at"]
+        response = self.api.patch(url, {"title": "Steuer 2026"}, format="json")
+        self.assertEqual(response.data["completed_at"], first)
+
+    def test_create_open_todo(self):
+        response = self.api.post("/api/v1/todos/", {"title": "Neu"}, format="json")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["status"], "open")
+        self.assertIsNone(response.data["completed_at"])

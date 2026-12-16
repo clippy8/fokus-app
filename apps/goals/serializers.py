@@ -1,4 +1,5 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.utils import timezone
 from rest_framework import serializers
 
 from .models import Jahresziel, Meilenstein, ProjectWeekFocus, Projekt, Todo
@@ -106,3 +107,20 @@ class TodoSerializer(serializers.ModelSerializer):
         model = Todo
         fields = ["id", "title", "description", "due_date", "projekt", "status", "completed_at", "created_at"]
         read_only_fields = ["id", "completed_at", "created_at"]
+
+    def _apply_completed_at(self, validated_data, previous_status):
+        # Wie goals.views.todo_toggle_done: completed_at folgt dem Status, damit Abhaken
+        # über die API (Android-App) dasselbe Ergebnis hat wie im Web.
+        status = validated_data.get("status", previous_status)
+        if status == Todo.DONE and previous_status != Todo.DONE:
+            validated_data["completed_at"] = timezone.now()
+        elif status == Todo.OPEN and previous_status == Todo.DONE:
+            validated_data["completed_at"] = None
+
+    def create(self, validated_data):
+        self._apply_completed_at(validated_data, previous_status=None)
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        self._apply_completed_at(validated_data, previous_status=instance.status)
+        return super().update(instance, validated_data)
