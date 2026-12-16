@@ -250,3 +250,53 @@ class SportStreakTests(TestCase):
         self._log_workout(self.today - timedelta(days=1))
         result = compute_sport_streak(self.user, today=self.today)
         self.assertEqual(result["length"], 3)
+
+
+class DayJournalAPITests(TestCase):
+    def setUp(self):
+        from rest_framework.test import APIClient
+
+        self.user = User.objects.create_user(username="jana", password="pw")
+        self.api = APIClient()
+        self.api.force_authenticate(user=self.user)
+        self.today = timezone.localdate()
+
+    def url(self, d):
+        return f"/api/v1/days/{d.isoformat()}/"
+
+    def test_patch_today_saves_journal(self):
+        get_or_create_day(self.user, self.today)
+        response = self.api.patch(self.url(self.today), {"journal_text": "Diktiert"}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["journal_text"], "Diktiert")
+        self.assertEqual(Day.objects.get(user=self.user, date=self.today).journal_text, "Diktiert")
+
+    def test_patch_yesterday_creates_missing_day(self):
+        yesterday = self.today - timedelta(days=1)
+        response = self.api.patch(self.url(yesterday), {"journal_text": "Nachgetragen"}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Day.objects.get(user=self.user, date=yesterday).journal_text, "Nachgetragen")
+
+    def test_patch_old_day_forbidden(self):
+        old = self.today - timedelta(days=3)
+        get_or_create_day(self.user, old)
+        response = self.api.patch(self.url(old), {"journal_text": "zu spät"}, format="json")
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(Day.objects.get(user=self.user, date=old).journal_text, "")
+
+    def test_patch_future_day_forbidden(self):
+        response = self.api.patch(self.url(self.today + timedelta(days=1)), {"journal_text": "x"}, format="json")
+        self.assertEqual(response.status_code, 403)
+
+    def test_patch_cannot_change_date(self):
+        day = get_or_create_day(self.user, self.today)
+        other = self.today - timedelta(days=10)
+        response = self.api.patch(self.url(self.today), {"date": other.isoformat(), "journal_text": "a"}, format="json")
+        self.assertEqual(response.status_code, 200)
+        day.refresh_from_db()
+        self.assertEqual(day.date, self.today)
+
+    def test_get_other_users_day_404(self):
+        other = User.objects.create_user(username="otto", password="pw")
+        get_or_create_day(other, self.today)
+        self.assertEqual(self.api.get(self.url(self.today)).status_code, 404)

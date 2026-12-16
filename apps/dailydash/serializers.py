@@ -25,4 +25,4 @@ class DaySerializer(serializers.ModelSerializer):
     class Meta:
         model = Day
         fields = ["id", "date", "journal_text", "routine_checks", "created_at", "updated_at"]
-        read_only_fields = ["id", "created_at", "updated_at"]
+        read_only_fields = ["id", "date", "created_at", "updated_at"]
