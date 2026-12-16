@@ -179,19 +179,19 @@ class SportStreakTests(TestCase):
 
     def test_workout_mid_week_does_not_consume_a_joker(self):
         # Only Sun 11-22 (w47) has a workout. Tue/Mon (w48) use up w48's 2 jokers. Sun is a real
-        # hit (doesn't touch w47's budget). Sat/Fri (w47) then use w47's 2 jokers. Thu (w47) is
-        # the 3rd miss in w47 and breaks it.
+        # hit (doesn't touch w47's budget). The walk stops there: Sun is the user's first-ever
+        # workout, so no jokers may be spent on days before it.
         self._log_workout(self.today - timedelta(days=3))
         result = compute_sport_streak(self.user, today=self.today)
-        self.assertEqual(result["length"], 5)
+        self.assertEqual(result["length"], 3)
 
     def test_consecutive_workout_days_across_week_boundary(self):
-        # Tue, Mon (w48) are real workouts. Sun, Sat (w47) use w47's 2 jokers. Fri (w47) is the
-        # 3rd miss in w47 and breaks it.
+        # Tue, Mon (w48) are real workouts. Mon is the user's first-ever workout, so the walk
+        # stops there instead of spending w47's jokers on days before any activity existed.
         self._log_workout(self.today - timedelta(days=1))
         self._log_workout(self.today - timedelta(days=2))
         result = compute_sport_streak(self.user, today=self.today)
-        self.assertEqual(result["length"], 4)
+        self.assertEqual(result["length"], 2)
 
     def test_today_secured_reflects_workout_set_today(self):
         self._log_workout(self.today)
@@ -203,7 +203,8 @@ class SportStreakTests(TestCase):
         self._log_workout(self.today - timedelta(days=2))
         self._log_workout(self.today - timedelta(days=3))
         result = compute_sport_streak(self.user, today=self.today)
-        self.assertEqual(result["length"], 5)
+        # Tue, Mon, Sun are real workouts; Sun is the first-ever one, so the streak ends there.
+        self.assertEqual(result["length"], 3)
         self.assertFalse(result["today_secured"])
 
 
