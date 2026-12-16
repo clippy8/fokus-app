@@ -15,6 +15,7 @@ class GenreField(serializers.SlugRelatedField):
 
 class DokumentSerializer(serializers.ModelSerializer):
     genre = GenreField(slug_field="name", queryset=Genre.objects.all(), required=False, allow_null=True)
+    notes_count = serializers.IntegerField(read_only=True, default=0)
 
     class Meta:
         model = Dokument
@@ -25,11 +26,15 @@ class DokumentSerializer(serializers.ModelSerializer):
             "genre",
             "status",
             "favorite",
+            "archiviert",
+            "calories_kcal_per_100g",
+            "protein_g_per_100g",
             "rating",
             "comment",
             "url",
             "image",
             "created_at",
             "updated_at",
+            "notes_count",
         ]
-        read_only_fields = ["id", "created_at", "updated_at"]
+        read_only_fields = ["id", "created_at", "updated_at", "notes_count"]
