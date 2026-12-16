@@ -166,16 +166,8 @@ def dokument_add(request):
 def dokument_lookup(request):
     """JSON suggestions from external book/film databases for the add form."""
     doc_type = request.GET.get("type", "")
-    tmdb_id = request.GET.get("director_of", "")
-    if tmdb_id:
-        if not tmdb_id.isdigit():
-            return JsonResponse({"director": ""})
-        try:
-            return JsonResponse({"director": media_lookup.film_director(tmdb_id)})
-        except media_lookup.MediaLookupError as exc:
-            return JsonResponse({"director": "", "error": str(exc)})
     query = request.GET.get("q", "").strip()
-    if doc_type not in media_lookup.SEARCHERS or len(query) < 2:
+    if doc_type not in media_lookup.SEARCHERS or len(query) < (3 if doc_type == "film" else 2):
         return JsonResponse({"results": []})
     try:
         results = media_lookup.search(doc_type, query[:200])

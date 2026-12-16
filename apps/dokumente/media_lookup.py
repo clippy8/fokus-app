@@ -2,11 +2,12 @@
 Dokument form.
 
 Books: Open Library (no key needed), plus Google Books if GOOGLE_BOOKS_API_KEY
-is configured. Films: TMDB (needs TMDB_API_KEY, free at themoviedb.org).
+is configured. Films: Wikidata + Wikipedia poster images (no key needed).
 
 Every search returns a list of plain dicts in one shape, so the frontend does
 not care which source a result came from:
-    {source, title, subtitle, year, genre, url, image_url, thumb_url}
+    {source, title, subtitle, year, creator, creator_label, genre, url,
+     image_url, thumb_url}
 """
 
 import hashlib
@@ -28,7 +29,7 @@ USER_AGENT = "FokusApp/1.0 (personal media library)"
 
 # Only images from these hosts are downloaded server-side (no open proxy / SSRF).
 ALLOWED_IMAGE_HOSTS = {
-    "image.tmdb.org",
+    "upload.wikimedia.org",
     "covers.openlibrary.org",
     "books.google.com",
     "books.googleusercontent.com",
@@ -159,6 +160,7 @@ def _search_open_library(query):
                 "subtitle": " · ".join(p for p in (authors, year) if p),
                 "year": year,
                 "creator": ", ".join(doc.get("author_name") or []),
+                "creator_label": "Autor",
                 "genre": _book_genre(doc.get("subject")),
                 "url": f"https://openlibrary.org{doc['key']}" if doc.get("key") else "",
                 "image_url": f"https://covers.openlibrary.org/b/id/{cover_id}-L.jpg" if cover_id else "",
@@ -188,6 +190,7 @@ def _search_google_books(query):
                 "subtitle": " · ".join(p for p in (authors, year) if p),
                 "year": year,
                 "creator": ", ".join(info.get("authors") or []),
+                "creator_label": "Autor",
                 "genre": _book_genre(info.get("categories")),
                 "url": (info.get("infoLink") or "").replace("http://", "https://"),
                 # zoom=0 / no edge curl gives the largest available cover.
@@ -218,83 +221,209 @@ def search_books(query):
 
 
 # --- Films -------------------------------------------------------------------
+# Wikidata (no key), via its regular action API: the SPARQL query service is
+# far too rate-limited for search-as-you-type. Steps: full-text search limited
+# to films -> fetch those items -> fetch German labels of their directors and
+# genres -> poster from the lead image of the film's Wikipedia article.
+
+WIKIDATA_API_URL = "https://www.wikidata.org/w/api.php"
+
+# Film, animated film, animated feature film, TV film, documentary film.
+WIKIDATA_FILM_FILTER = "haswbstatement:P31=Q11424|P31=Q202866|P31=Q24869|P31=Q506240|P31=Q93204"
+
+# Wikidata genre labels ("Science-Fiction-Film", "Filmdrama", "Kriminalfilm",
+# several per film) -> one short genre, in this priority order.
+FILM_GENRE_MAP = [
+    ("science-fiction", "Science-Fiction"),
+    ("fantasy", "Fantasy"),
+    ("horror", "Horror"),
+    ("animation", "Animation"),
+    ("zeichentrick", "Animation"),
+    ("anime", "Animation"),
+    ("dokumentar", "Dokumentarfilm"),
+    ("komödie", "Komödie"),
+    ("krimi", "Krimi"),
+    ("gangster", "Krimi"),
+    ("thriller", "Thriller"),
+    ("western", "Western"),
+    ("kriegsfilm", "Kriegsfilm"),
+    ("action", "Action"),
+    ("abenteuer", "Abenteuer"),
+    ("musical", "Musical"),
+    ("musikfilm", "Musical"),
+    ("liebesfilm", "Liebesfilm"),
+    ("romanti", "Liebesfilm"),
+    ("biografi", "Biografie"),
+    ("biopic", "Biografie"),
+    ("drama", "Drama"),
+]
 
 
-def _tmdb_get(path, **params):
-    api_key = getattr(settings, "TMDB_API_KEY", "")
-    if not api_key:
-        raise MediaLookupError("Für die Filmsuche fehlt ein TMDB-API-Key (TMDB_API_KEY).")
-    headers = {}
-    # v4 "API Read Access Token" (a JWT) goes into the header, v3 key into the URL.
-    if api_key.startswith("eyJ"):
-        headers["Authorization"] = f"Bearer {api_key}"
-    else:
-        params["api_key"] = api_key
-    params.setdefault("language", "de-DE")
-    return _get_json(f"https://api.themoviedb.org/3{path}?{urllib.parse.urlencode(params)}", headers)
+def _film_genre(labels):
+    lowered = [label.lower() for label in labels if label]
+    for needle, genre in FILM_GENRE_MAP:
+        if any(needle in label for label in lowered):
+            return genre
+    return ""
 
 
-def _tmdb_genres():
-    genres = cache.get("dokumente:tmdb_genres")
-    if genres is None:
-        data = _tmdb_get("/genre/movie/list")
-        genres = {g["id"]: g["name"] for g in data.get("genres", [])}
-        cache.set("dokumente:tmdb_genres", genres, SEARCH_CACHE_SECONDS * 7)
-    return genres
+def _wikidata_api(**params):
+    params.update({"format": "json", "formatversion": 2})
+    return _get_json(f"{WIKIDATA_API_URL}?{urllib.parse.urlencode(params)}")
+
+
+def _label(entity, languages=("de", "en")):
+    labels = entity.get("labels", {})
+    for lang in languages:
+        if lang in labels:
+            return labels[lang]["value"]
+    return ""
+
+
+def _claim_values(entity, prop):
+    values = []
+    for statement in entity.get("claims", {}).get(prop, []):
+        value = statement.get("mainsnak", {}).get("datavalue", {}).get("value")
+        if value is not None:
+            values.append(value)
+    return values
+
+
+LABEL_CACHE_SECONDS = 60 * 60 * 24 * 30
+
+
+def _wikidata_labels(qids):
+    """{QID: German (else English) label}. Directors and especially genres
+    repeat a lot, so labels are cached long-term and only unknown ones are
+    fetched (in chunks of the API's 50 ids) - fewer requests to Wikimedia."""
+    qids = list(dict.fromkeys(qids))
+    cached = cache.get_many([f"dokumente:wd_label:{q}" for q in qids])
+    labels = {key.rsplit(":", 1)[-1]: value for key, value in cached.items()}
+    missing = [q for q in qids if q not in labels]
+    for i in range(0, len(missing), 50):
+        data = _wikidata_api(action="wbgetentities", ids="|".join(missing[i : i + 50]), props="labels",
+                             languages="de|en")
+        fetched = {qid: _label(entity) for qid, entity in data.get("entities", {}).items()}
+        labels.update(fetched)
+        cache.set_many({f"dokumente:wd_label:{q}": v for q, v in fetched.items()}, LABEL_CACHE_SECONDS)
+    return labels
+
+
+def _wikipedia_lead_images(host, titles):
+    """{article title: image URL} for the lead images of several Wikipedia
+    articles in one request. pilicense=any includes non-free film posters."""
+    titles = [t for t in titles if t]
+    if not titles:
+        return {}
+    params = urllib.parse.urlencode(
+        {
+            "action": "query",
+            "prop": "pageimages",
+            "piprop": "thumbnail",
+            "pithumbsize": 500,
+            "pilicense": "any",
+            "redirects": 1,
+            "format": "json",
+            "formatversion": 2,
+            "titles": "|".join(titles),
+        }
+    )
+    try:
+        data = _get_json(f"https://{host}/w/api.php?{params}")
+    except (urllib.error.URLError, ValueError, OSError):
+        return {}
+    query = data.get("query", {})
+    # Map requested titles through normalization/redirects to the final page.
+    aliases = {}
+    for step in query.get("normalized", []) + query.get("redirects", []):
+        aliases[step["to"]] = aliases.get(step["from"], step["from"])
+    images = {}
+    for page in query.get("pages", []):
+        source = (page.get("thumbnail") or {}).get("source", "")
+        if source:
+            source = source.split("?", 1)[0]  # drop utm_* tracking params
+            images[aliases.get(page["title"], page["title"])] = source
+    return images
 
 
 def search_films(query):
     try:
-        data = _tmdb_get("/search/movie", query=query, include_adult="false")
-        genres = _tmdb_genres()
+        found = _wikidata_api(action="query", list="search", srsearch=f"{query} {WIKIDATA_FILM_FILTER}",
+                              srlimit=MAX_RESULTS, srprop="")
+        qids = [hit["title"] for hit in found.get("query", {}).get("search", [])]
+        if not qids:
+            return []
+        data = _wikidata_api(action="wbgetentities", ids="|".join(qids), props="labels|claims|sitelinks",
+                             languages="de|en", sitefilter="dewiki|enwiki")
+        entities = data.get("entities", {})
+        linked = []
+        for entity in entities.values():
+            linked += [v["id"] for v in _claim_values(entity, "P57") + _claim_values(entity, "P136")]
+        names = _wikidata_labels(linked)
     except urllib.error.HTTPError as exc:
-        if exc.code == 401:
-            raise MediaLookupError("TMDB-API-Key ist ungültig.") from exc
+        if exc.code == 429:
+            raise MediaLookupError("Wikidata bremst gerade (zu viele Anfragen) – bitte kurz warten.") from exc
         raise MediaLookupError("Filmdatenbank gerade nicht erreichbar.") from exc
-    except (urllib.error.URLError, ValueError, OSError) as exc:
+    except (urllib.error.URLError, ValueError, KeyError, OSError) as exc:
         raise MediaLookupError("Filmdatenbank gerade nicht erreichbar.") from exc
 
+    rows = []
+    for qid in qids:  # keep the search ranking
+        entity = entities.get(qid)
+        if not entity:
+            continue
+        sitelinks = entity.get("sitelinks", {})
+        years = sorted(_year(v.get("time", "").lstrip("+")) for v in _claim_values(entity, "P577"))
+        original = next((v.get("text", "") for v in _claim_values(entity, "P1476")), "")
+        rows.append(
+            {
+                "qid": qid,
+                "title": _label(entity) or original,
+                "original": original,
+                "year": next((y for y in years if y), ""),
+                "directors": ", ".join(n for n in (names.get(v["id"]) for v in _claim_values(entity, "P57")) if n),
+                "genres": [names.get(v["id"], "") for v in _claim_values(entity, "P136")],
+                "de_title": sitelinks.get("dewiki", {}).get("title", ""),
+                "en_title": sitelinks.get("enwiki", {}).get("title", ""),
+            }
+        )
+
+    # Wikipedia's search ranks e.g. "Der Pate III" above "Der Pate"; put
+    # exact title matches first, otherwise keep its order.
+    wanted = query.strip().lower()
+    rows.sort(key=lambda r: wanted not in (r["title"].lower(), r["original"].lower()))
+
+    # Posters: English Wikipedia shows the (non-free) theatrical poster far
+    # more often than German Wikipedia, so try it first.
+    en_images = _wikipedia_lead_images("en.wikipedia.org", [r["en_title"] for r in rows])
+    de_images = _wikipedia_lead_images(
+        "de.wikipedia.org", [r["de_title"] for r in rows if not en_images.get(r["en_title"])]
+    )
+
     results = []
-    for movie in data.get("results", [])[:MAX_RESULTS]:
-        poster = movie.get("poster_path")
-        year = _year(movie.get("release_date"))
-        original = movie.get("original_title", "")
-        title = movie.get("title", "") or original
-        subtitle_parts = [year]
-        if original and original != title:
-            subtitle_parts.append(original)
-        genre_ids = movie.get("genre_ids") or []
+    for r in rows:
+        image = en_images.get(r["en_title"]) or de_images.get(r["de_title"]) or ""
+        subtitle_parts = [r["year"], r["directors"]]
+        if r["original"] and r["original"] != r["title"]:
+            subtitle_parts.append(r["original"])
+        url = f"https://www.wikidata.org/wiki/{r['qid']}"
+        if r["de_title"]:
+            url = "https://de.wikipedia.org/wiki/" + urllib.parse.quote(r["de_title"].replace(" ", "_"), safe="()_,:'!")
         results.append(
             {
-                "source": "TMDB",
-                "title": title,
+                "source": "Wikidata",
+                "title": r["title"],
                 "subtitle": " · ".join(p for p in subtitle_parts if p),
-                "year": year,
-                # The search has no crew; the director is fetched on selection.
-                "creator": "",
-                "tmdb_id": movie["id"],
-                "genre": genres.get(genre_ids[0], "") if genre_ids else "",
-                "url": f"https://www.themoviedb.org/movie/{movie['id']}",
-                "image_url": f"https://image.tmdb.org/t/p/w500{poster}" if poster else "",
-                "thumb_url": f"https://image.tmdb.org/t/p/w92{poster}" if poster else "",
+                "year": r["year"],
+                "creator": r["directors"],
+                "creator_label": "Regie",
+                "genre": _film_genre(r["genres"]),
+                "url": url,
+                "image_url": image,
+                "thumb_url": image,
             }
         )
     return results
-
-
-def film_director(tmdb_id):
-    """Director name(s) of a TMDB movie, cached. Raises MediaLookupError."""
-    cache_key = f"dokumente:tmdb_director:{int(tmdb_id)}"
-    director = cache.get(cache_key)
-    if director is None:
-        try:
-            data = _tmdb_get(f"/movie/{int(tmdb_id)}/credits")
-        except (urllib.error.URLError, ValueError, OSError) as exc:
-            raise MediaLookupError("Filmdatenbank gerade nicht erreichbar.") from exc
-        names = [c["name"] for c in data.get("crew", []) if c.get("job") == "Director" and c.get("name")]
-        director = ", ".join(dict.fromkeys(names))
-        cache.set(cache_key, director, SEARCH_CACHE_SECONDS * 7)
-    return director
 
 
 SEARCHERS = {"buch": search_books, "film": search_films}

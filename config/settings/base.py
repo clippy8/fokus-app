@@ -116,7 +116,7 @@ REST_FRAMEWORK = {
 }
 
 
-# --- External media databases (Dokumente: Buch/Film lookup) ---
+# --- External media databases (Dokumente: Buch lookup; films need no key) ---
 # Read from the environment; for local dev also from the repo's .env file so
 # keys don't need to be exported by hand (only these keys are read from it).
 def _env_or_dotenv(name):
@@ -133,5 +133,4 @@ def _env_or_dotenv(name):
     return ""
 
 
-TMDB_API_KEY = _env_or_dotenv("TMDB_API_KEY")
 GOOGLE_BOOKS_API_KEY = _env_or_dotenv("GOOGLE_BOOKS_API_KEY")

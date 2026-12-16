@@ -1,5 +1,7 @@
+import urllib.parse
+
 from django.contrib.auth.models import User
-from django.test import TestCase, override_settings
+from django.test import TestCase
 from django.urls import reverse
 
 from .models import Dokument, Genre
@@ -156,31 +158,74 @@ class MediaLookupTests(TestCase):
         self.assertEqual(result["url"], "https://openlibrary.org/works/OL1W")
         self.assertEqual(result["image_url"], "https://covers.openlibrary.org/b/id/123-L.jpg")
 
-    @override_settings(TMDB_API_KEY="")
-    def test_film_lookup_without_key_reports_error(self):
-        response = self.client.get(reverse("dokumente:lookup"), {"type": "film", "q": "inception"})
-        self.assertIn("TMDB", response.json()["error"])
+    def _fake_wikimedia(self, url, headers=None):
+        params = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
+        if "www.wikidata.org" in url and params.get("list") == ["search"]:
+            self.assertIn("haswbstatement:P31=Q11424", params["srsearch"][0])
+            return {"query": {"search": [{"title": "Q25188"}]}}
+        if "www.wikidata.org" in url and params.get("props") == ["labels|claims|sitelinks"]:
+            item = lambda qid: {"mainsnak": {"datavalue": {"value": {"id": qid}}}}  # noqa: E731
+            return {"entities": {"Q25188": {
+                "labels": {"de": {"value": "Inception"}},
+                "claims": {
+                    "P577": [{"mainsnak": {"datavalue": {"value": {"time": "+2010-07-08T00:00:00Z"}}}}],
+                    "P1476": [{"mainsnak": {"datavalue": {"value": {"text": "Inception"}}}}],
+                    "P57": [item("Q25191")],
+                    "P136": [item("Q319221"), item("Q471839")],
+                },
+                "sitelinks": {"dewiki": {"title": "Inception"}, "enwiki": {"title": "Inception"}},
+            }}}
+        if "www.wikidata.org" in url:  # labels of director + genres
+            names = {"Q25191": "Christopher Nolan", "Q319221": "Abenteuerfilm", "Q471839": "Science-Fiction-Film"}
+            return {"entities": {q: {"labels": {"de": {"value": names[q]}}} for q in params["ids"][0].split("|")}}
+        if "en.wikipedia.org" in url:
+            return {"query": {"pages": [{"title": "Inception", "thumbnail": {
+                "source": "https://upload.wikimedia.org/wikipedia/en/2/2e/Inception.jpg?utm_source=x"}}]}}
+        return {"query": {"pages": []}}
 
-    @override_settings(TMDB_API_KEY="abc")
-    def test_film_lookup_maps_tmdb_result(self):
+    def test_film_lookup_maps_wikidata_result_with_wikipedia_poster(self):
         from unittest import mock
 
-        def fake(url, headers=None):
-            if "/genre/" in url:
-                return {"genres": [{"id": 878, "name": "Science Fiction"}]}
-            return {
-                "results": [
-                    {"id": 27205, "title": "Inception", "original_title": "Inception",
-                     "release_date": "2010-07-15", "genre_ids": [878], "poster_path": "/p.jpg"}
-                ]
-            }
-
-        with mock.patch("apps.dokumente.media_lookup._get_json", side_effect=fake):
+        with mock.patch("apps.dokumente.media_lookup._get_json", side_effect=self._fake_wikimedia):
             response = self.client.get(reverse("dokumente:lookup"), {"type": "film", "q": "inception"})
         result = response.json()["results"][0]
-        self.assertEqual(result["genre"], "Science Fiction")
-        self.assertEqual(result["url"], "https://www.themoviedb.org/movie/27205")
-        self.assertEqual(result["image_url"], "https://image.tmdb.org/t/p/w500/p.jpg")
+        self.assertEqual(result["title"], "Inception")
+        self.assertEqual(result["year"], "2010")
+        self.assertEqual(result["genre"], "Science-Fiction")
+        self.assertEqual(result["creator"], "Christopher Nolan")
+        self.assertEqual(result["creator_label"], "Regie")
+        self.assertEqual(result["url"], "https://de.wikipedia.org/wiki/Inception")
+        self.assertEqual(result["image_url"], "https://upload.wikimedia.org/wikipedia/en/2/2e/Inception.jpg")
+
+    def test_film_labels_are_cached_between_searches(self):
+        from unittest import mock
+
+        with mock.patch("apps.dokumente.media_lookup._get_json", side_effect=self._fake_wikimedia) as get:
+            self.client.get(reverse("dokumente:lookup"), {"type": "film", "q": "inception"})
+            first = get.call_count
+            self.client.get(reverse("dokumente:lookup"), {"type": "film", "q": "inception 2010"})
+        self.assertEqual(get.call_count - first, first - 1)  # second search skips the label request
+
+    def test_film_lookup_reports_unreachable_database(self):
+        from unittest import mock
+
+        with mock.patch("apps.dokumente.media_lookup._get_json", side_effect=OSError("down")):
+            response = self.client.get(reverse("dokumente:lookup"), {"type": "film", "q": "inception"})
+        self.assertEqual(response.json()["results"], [])
+        self.assertIn("nicht erreichbar", response.json()["error"])
+
+    def test_film_lookup_reports_rate_limit(self):
+        import urllib.error
+        from unittest import mock
+
+        error = urllib.error.HTTPError("https://www.wikidata.org", 429, "Too Many Requests", {}, None)
+        with mock.patch("apps.dokumente.media_lookup._get_json", side_effect=error):
+            response = self.client.get(reverse("dokumente:lookup"), {"type": "film", "q": "inception"})
+        self.assertIn("kurz warten", response.json()["error"])
+
+    def test_film_lookup_needs_three_characters(self):
+        response = self.client.get(reverse("dokumente:lookup"), {"type": "film", "q": "in"})
+        self.assertEqual(response.json(), {"results": []})
 
     def test_other_types_return_nothing(self):
         response = self.client.get(reverse("dokumente:lookup"), {"type": "rezept", "q": "pasta"})
@@ -229,17 +274,22 @@ class MediaLookupCreatorTests(TestCase):
             result = self.client.get(reverse("dokumente:lookup"), {"type": "buch", "q": "good omens"}).json()
         self.assertEqual(result["results"][0]["creator"], "Terry Pratchett, Neil Gaiman")
 
-    @override_settings(TMDB_API_KEY="abc")
-    def test_director_lookup(self):
+    def test_exact_film_title_match_comes_first(self):
         from unittest import mock
 
-        crew = {"crew": [{"job": "Producer", "name": "Emma Thomas"},
-                         {"job": "Director", "name": "Christopher Nolan"}]}
-        with mock.patch("apps.dokumente.media_lookup._get_json", return_value=crew) as get:
-            response = self.client.get(reverse("dokumente:lookup"), {"director_of": "27205"})
-        self.assertEqual(response.json(), {"director": "Christopher Nolan"})
-        self.assertIn("/movie/27205/credits", get.call_args[0][0])
+        def fake(url, headers=None):
+            params = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
+            if params.get("list") == ["search"]:
+                return {"query": {"search": [{"title": "Q3"}, {"title": "Q1"}]}}
+            if params.get("props") == ["labels|claims|sitelinks"]:
+                return {"entities": {
+                    "Q3": {"labels": {"de": {"value": "Der Pate III"}}, "claims": {}, "sitelinks": {}},
+                    "Q1": {"labels": {"de": {"value": "Der Pate"}}, "claims": {},
+                           "sitelinks": {"dewiki": {"title": "Der Pate (Film)"}}},
+                }}
+            return {"query": {"pages": []}}
 
-    def test_director_lookup_rejects_non_numeric_id(self):
-        response = self.client.get(reverse("dokumente:lookup"), {"director_of": "../x"})
-        self.assertEqual(response.json(), {"director": ""})
+        with mock.patch("apps.dokumente.media_lookup._get_json", side_effect=fake):
+            results = self.client.get(reverse("dokumente:lookup"), {"type": "film", "q": "Der Pate"}).json()["results"]
+        self.assertEqual([r["title"] for r in results], ["Der Pate", "Der Pate III"])
+        self.assertEqual(results[0]["url"], "https://de.wikipedia.org/wiki/Der_Pate_(Film)")

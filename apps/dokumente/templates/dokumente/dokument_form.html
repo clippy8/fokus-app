@@ -278,9 +278,12 @@
     var originalPreview = imageRow ? imageRow.firstElementChild : null;
     var sourceLabels = {buch: 'Buchdatenbank', film: 'Filmdatenbank'};
 
-    var timer = null, requestId = 0, pickId = 0, results = [], active = -1;
+    var timer = null, requestId = 0, results = [], active = -1;
 
     function lookupEnabled() { return typeSelect && sourceLabels[typeSelect.value]; }
+    // Wikidata (films) rate-limits hard, so films search a bit later and less often.
+    function minChars() { return typeSelect.value === 'film' ? 3 : 2; }
+    function debounceMs() { return typeSelect.value === 'film' ? 600 : 350; }
 
     function hideMenu() {
         menu.hidden = true;
@@ -329,7 +332,7 @@
 
     function search() {
         var q = titleInput.value.trim();
-        if (!lookupEnabled() || q.length < 2) { hideMenu(); showHint(''); return; }
+        if (!lookupEnabled() || q.length < minChars()) { hideMenu(); showHint(''); return; }
         var myId = ++requestId;
         showHint('Suche in der ' + sourceLabels[typeSelect.value] + ' …');
         fetch(lookupUrl + '?type=' + encodeURIComponent(typeSelect.value) + '&q=' + encodeURIComponent(q), {
@@ -377,20 +380,7 @@
     }
 
     function fillCreator(r) {
-        if (r.creator) {
-            setComment('Autor: ' + r.creator);
-        } else if (r.tmdb_id) {
-            setComment('');
-            var myPick = ++pickId;
-            fetch(lookupUrl + '?director_of=' + encodeURIComponent(r.tmdb_id), {credentials: 'same-origin'})
-                .then(function (resp) { return resp.json(); })
-                .then(function (data) {
-                    if (myPick === pickId && data.director) setComment('Regie: ' + data.director);
-                })
-                .catch(function () {});
-        } else {
-            setComment('');
-        }
+        setComment(r.creator ? (r.creator_label || 'Autor') + ': ' + r.creator : '');
     }
 
     function choose(i) {
@@ -408,7 +398,7 @@
     titleInput.setAttribute('autocomplete', 'off');
     titleInput.addEventListener('input', function () {
         clearTimeout(timer);
-        timer = setTimeout(search, 350);
+        timer = setTimeout(search, debounceMs());
     });
     titleInput.addEventListener('keydown', function (e) {
         if (menu.hidden) return;
@@ -431,9 +421,8 @@
         hideMenu();
         showHint('');
         setCover(null);
-        pickId++;
         setComment('');
-        if (lookupEnabled() && titleInput.value.trim().length >= 2) search();
+        if (lookupEnabled() && titleInput.value.trim().length >= minChars()) search();
     });
     coverNote.querySelector('.media-lookup-cover-remove').addEventListener('click', function (e) {
         e.preventDefault();
