@@ -43,6 +43,8 @@ GENRE_PLACEHOLDERS = {
 
 DEFAULT_GENRE_PLACEHOLDER = "z. B. Genre"
 
+GENRE_NONE = "none"
+
 SORT_FIELDS = {
     "title": {"key": lambda d: d.title.lower(), "default_dir": "asc"},
     "genre": {"key": lambda d: d.genre.name.lower() if d.genre else "", "default_dir": "asc"},
@@ -58,6 +60,16 @@ def _genres_by_type(user):
         }
         for type_value, _ in Dokument.TYPE_CHOICES
     ]
+
+
+def _group_genre_options(genres):
+    """Genres for the list filter, grouped by document type in type order."""
+    groups = []
+    for type_value, _ in Dokument.TYPE_CHOICES:
+        items = [g for g in genres if g.type == type_value]
+        if items:
+            groups.append({"label": TYPE_META[type_value]["label"], "genres": items})
+    return groups
 
 
 def _apply_genre_widget(form, current_type):
@@ -77,6 +89,27 @@ def dokument_list(request):
 
     if selected_type:
         dokumente = dokumente.filter(type=selected_type)
+
+    # Genres belong to a type, so the dropdown only offers genres that are in use
+    # for the selected type (or all types, grouped, when no type is selected).
+    genre_options = (
+        Genre.objects.filter(user=request.user, dokumente__isnull=False)
+        .distinct()
+        .order_by("name")
+    )
+    if selected_type:
+        genre_options = genre_options.filter(type=selected_type)
+    genre_options = list(genre_options)
+    valid_genre_ids = {str(g.pk) for g in genre_options}
+
+    selected_genre = request.GET.get("genre", "")
+    if selected_genre == GENRE_NONE:
+        dokumente = dokumente.filter(genre__isnull=True)
+    elif selected_genre in valid_genre_ids:
+        dokumente = dokumente.filter(genre_id=selected_genre)
+    else:
+        # Unknown id or a genre of another type (e.g. after switching the type): ignore.
+        selected_genre = ""
     if selected_status:
         dokumente = dokumente.filter(status=selected_status)
     if favorite_only:
@@ -127,6 +160,9 @@ def dokument_list(request):
         "status_choices": Dokument.STATUS_CHOICES,
         "selected_type": selected_type,
         "selected_status": selected_status,
+        "genre_groups": _group_genre_options(genre_options),
+        "selected_genre": selected_genre,
+        "genre_none": GENRE_NONE,
         "favorite_only": favorite_only,
         "show_archived": show_archived,
         "sort_field": sort_field,

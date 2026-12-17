@@ -54,6 +54,54 @@ class DokumentListSortTests(TestCase):
         self.assertEqual(response.context["sort_links"]["rating"], "desc")
 
 
+class DokumentListGenreFilterTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="alice", password="pw")
+        self.client.force_login(self.user)
+        self.fantasy = Genre.objects.create(user=self.user, type=Dokument.BUCH, name="Fantasy")
+        self.krimi = Genre.objects.create(user=self.user, type=Dokument.BUCH, name="Krimi")
+        self.film_fantasy = Genre.objects.create(user=self.user, type=Dokument.FILM, name="Fantasy")
+        self.unused = Genre.objects.create(user=self.user, type=Dokument.FILM, name="Western")
+        Dokument.objects.create(user=self.user, type=Dokument.BUCH, title="Hobbit", genre=self.fantasy)
+        Dokument.objects.create(user=self.user, type=Dokument.BUCH, title="Tatort", genre=self.krimi)
+        Dokument.objects.create(user=self.user, type=Dokument.BUCH, title="Ohne", genre=None)
+        Dokument.objects.create(user=self.user, type=Dokument.FILM, title="Herr der Ringe", genre=self.film_fantasy)
+
+    def _get(self, **params):
+        return self.client.get(reverse("dokumente:list"), params)
+
+    def _titles(self, response):
+        return sorted(d.title for group in response.context["type_groups"] for d in group["documents"])
+
+    def test_filter_by_genre(self):
+        response = self._get(genre=self.fantasy.pk)
+        self.assertEqual(self._titles(response), ["Hobbit"])
+        self.assertEqual(response.context["selected_genre"], str(self.fantasy.pk))
+
+    def test_filter_without_genre(self):
+        self.assertEqual(self._titles(self._get(genre="none")), ["Ohne"])
+
+    def test_options_are_limited_to_selected_type_and_used_genres(self):
+        response = self._get(type=Dokument.FILM)
+        names = [g.name for group in response.context["genre_groups"] for g in group["genres"]]
+        self.assertEqual(names, ["Fantasy"])
+
+    def test_options_grouped_by_type_without_type_filter(self):
+        groups = self._get().context["genre_groups"]
+        self.assertEqual([g["label"] for g in groups], ["Bücher", "Filme"])
+
+    def test_genre_of_other_type_is_ignored(self):
+        response = self._get(type=Dokument.FILM, genre=self.fantasy.pk)
+        self.assertEqual(self._titles(response), ["Herr der Ringe"])
+        self.assertEqual(response.context["selected_genre"], "")
+
+    def test_foreign_genre_is_ignored(self):
+        other = User.objects.create_user(username="bob", password="pw")
+        foreign = Genre.objects.create(user=other, type=Dokument.BUCH, name="Fremd")
+        Dokument.objects.create(user=other, type=Dokument.BUCH, title="Fremdbuch", genre=foreign)
+        self.assertEqual(len(self._titles(self._get(genre=foreign.pk))), 4)
+
+
 class DokumentNotesAPITests(TestCase):
     def setUp(self):
         from rest_framework.test import APIClient
