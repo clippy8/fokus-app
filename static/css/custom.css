@@ -1723,6 +1723,15 @@ a.history-day:hover {
     margin-top: 0;
 }
 
+/* Pico styles `ul li` with list-style: square on the <li> itself, so
+   `list-style: none` on the <ul> alone doesn't hide the markers. Every
+   classed list in the app is a component list (checklists, project rows,
+   …) and should never show bullets; plain <ul> in rendered text keeps them. */
+ul[class],
+ul[class] > li {
+    list-style: none;
+}
+
 .checklist {
     list-style: none;
     margin: 0;
