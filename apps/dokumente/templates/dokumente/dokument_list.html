@@ -24,7 +24,7 @@
         {% endfor %}
     </select>
     {% if selected_type %}
-    <select name="genre" onchange="this.form.submit()" aria-label="Genre">
+    <select name="genre" class="list-toolbar-genre" onchange="this.form.submit()" aria-label="Genre">
         <option value="">Alle Genres</option>
         {% for genre in genre_options %}
         <option value="{{ genre.pk }}" {% if selected_genre == genre.pk|stringformat:"s" %}selected{% endif %}>{{ genre.name }}</option>

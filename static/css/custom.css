@@ -600,6 +600,12 @@
     font-size: 0.9rem;
 }
 
+/* Fixed width so the toolbar doesn't change size with the genre names of each type. */
+.list-toolbar select.list-toolbar-genre {
+    width: 12rem;
+    text-overflow: ellipsis;
+}
+
 .list-group + .list-group {
     border-top: 1px solid var(--sb-border, #e7e8ec);
 }
