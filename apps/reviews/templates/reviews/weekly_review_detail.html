@@ -57,11 +57,13 @@
             {% include "reviews/_week_grid.html" with rows=fitness_week cell_type="list" %}
         </div>
 
-        <div class="dash-card">
+        <div class="dash-card" data-collapsible="review-reflexion">
             <div class="dash-card-header" style="--accent: #5ec8e0;">
                 <span class="dash-card-icon"><i class="bi bi-chat-square-text"></i></span>
                 <h3>Reflexion der Woche</h3>
+                <button type="button" class="dash-card-toggle" aria-expanded="true" aria-controls="review-reflexion-body" title="Reflexion ein-/ausklappen"><i class="bi bi-chevron-down"></i></button>
             </div>
+            <div class="dash-card-body" id="review-reflexion-body">
 
             <div class="dash-subheading">Habits — was war gut? Was könnte besser sein?</div>
             <form method="post" action="{% url 'reviews:save-habit-reflection' iso_year=review.iso_year iso_week=review.iso_week %}">
@@ -77,7 +79,7 @@
                         {{ habit_reflection_form.habit_reflection_improve }}
                     </div>
                 </div>
-                <div class="form-actions"><button type="submit">Speichern</button></div>
+                <div class="card-save-row"><button type="submit" class="card-save"><i class="bi bi-check2"></i> Speichern</button></div>
             </form>
 
             <div class="dash-subheading">Fitness — was war gut? Was könnte besser sein?</div>
@@ -94,15 +96,18 @@
                         {{ fitness_reflection_form.fitness_reflection_improve }}
                     </div>
                 </div>
-                <div class="form-actions"><button type="submit">Speichern</button></div>
+                <div class="card-save-row"><button type="submit" class="card-save"><i class="bi bi-check2"></i> Speichern</button></div>
             </form>
+            </div>
         </div>
 
-        <div class="dash-card">
+        <div class="dash-card" data-collapsible="review-zoomout">
             <div class="dash-card-header" style="--accent: #f2994a;">
                 <span class="dash-card-icon"><i class="bi bi-binoculars"></i></span>
                 <h3>Zielsetzung — Zoom out</h3>
+                <button type="button" class="dash-card-toggle" aria-expanded="true" aria-controls="review-zoomout-body" title="Zielsetzung ein-/ausklappen"><i class="bi bi-chevron-down"></i></button>
             </div>
+            <div class="dash-card-body" id="review-zoomout-body">
 
             <div class="dash-subheading">Jahresziele</div>
             <ul class="dash-mini-list">
@@ -112,8 +117,8 @@
                             <div class="list-row-title">{{ row.obj.title }}</div>
                             <div class="list-row-sub">Fortschritt: {{ row.obj.progress_percent }}% · Zeit: {{ row.obj.time_percent }}%</div>
                         </div>
-                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
-                            <a class="icon-btn" href="{% url 'goals:jahresziel-edit' pk=row.obj.pk %}?next={% url 'reviews:detail' iso_year=review.iso_year iso_week=review.iso_week %}">Details</a>
+                        <div class="zoom-actions">
+                            <a class="row-action-icon" title="Details" aria-label="Details" href="{% url 'goals:jahresziel-edit' pk=row.obj.pk %}?next={% url 'reviews:detail' iso_year=review.iso_year iso_week=review.iso_week %}"><i class="bi bi-pencil"></i></a>
                             {% include "reviews/_confirmation_checkbox.html" with kind="jahresziel" obj=row.obj confirmed=row.confirmed %}
                         </div>
                     </li>
@@ -130,8 +135,8 @@
                             <div class="list-row-title">{{ row.obj.title }}</div>
                             <div class="list-row-sub">{{ row.obj.jahresziel.title }} · {{ row.obj.progress_percent }}%</div>
                         </div>
-                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
-                            <a class="icon-btn" href="{% url 'goals:meilenstein-edit' pk=row.obj.pk %}?next={% url 'reviews:detail' iso_year=review.iso_year iso_week=review.iso_week %}">Details</a>
+                        <div class="zoom-actions">
+                            <a class="row-action-icon" title="Details" aria-label="Details" href="{% url 'goals:meilenstein-edit' pk=row.obj.pk %}?next={% url 'reviews:detail' iso_year=review.iso_year iso_week=review.iso_week %}"><i class="bi bi-pencil"></i></a>
                             {% include "reviews/_confirmation_checkbox.html" with kind="meilenstein" obj=row.obj confirmed=row.confirmed %}
                         </div>
                     </li>
@@ -148,8 +153,8 @@
                             <div class="list-row-title">{{ row.obj.title }}</div>
                             <div class="list-row-sub">{{ row.obj.get_status_display }}{% if row.obj.end_date %} · bis {{ row.obj.end_date|date:"d.m.Y" }}{% endif %}</div>
                         </div>
-                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
-                            <a class="icon-btn" href="{% url 'goals:projekt-edit' pk=row.obj.pk %}?next={% url 'reviews:detail' iso_year=review.iso_year iso_week=review.iso_week %}">Details</a>
+                        <div class="zoom-actions">
+                            <a class="row-action-icon" title="Details" aria-label="Details" href="{% url 'goals:projekt-edit' pk=row.obj.pk %}?next={% url 'reviews:detail' iso_year=review.iso_year iso_week=review.iso_week %}"><i class="bi bi-pencil"></i></a>
                             {% include "reviews/_confirmation_checkbox.html" with kind="projekt" obj=row.obj confirmed=row.confirmed %}
                         </div>
                     </li>
@@ -157,15 +162,19 @@
                     <li class="dash-empty">Keine Projekte.</li>
                 {% endfor %}
             </ul>
+            </div>
         </div>
 
-        <div class="dash-card">
+        <div class="dash-card" data-collapsible="review-zeitstrahl">
             <div class="dash-card-header" style="--accent: #8b5cf6;">
                 <span class="dash-card-icon"><i class="bi bi-kanban"></i></span>
                 <h3>Zeitstrahl</h3>
                 <a href="{% url 'goals:projekt-create' %}" class="dash-card-action"><i class="bi bi-plus-lg"></i> Neues Projekt</a>
+                <button type="button" class="dash-card-toggle" aria-expanded="true" aria-controls="review-zeitstrahl-body" title="Zeitstrahl ein-/ausklappen"><i class="bi bi-chevron-down"></i></button>
             </div>
+            <div class="dash-card-body" id="review-zeitstrahl-body">
             {% include "goals/_timeline_body.html" with bars=timeline.bars unscheduled=timeline.unscheduled window_start=timeline.window_start total_days=timeline.total_days timeline_width_px=timeline.timeline_width_px px_per_day=timeline.px_per_day months=timeline.months today_left_px=timeline.today_left_px default_duration_days=timeline.default_duration_days only %}
+            </div>
         </div>
 
     </div>
@@ -195,7 +204,7 @@
                         <label for="{{ weekly_goal_review_form.weekly_goal_reflection.id_for_label }}">Warum ja, warum nein?</label>
                         {{ weekly_goal_review_form.weekly_goal_reflection }}
                     </div>
-                    <div class="form-actions"><button type="submit">Speichern</button></div>
+                    <div class="card-save-row"><button type="submit" class="card-save"><i class="bi bi-check2"></i> Speichern</button></div>
                 </form>
             {% else %}
                 <p class="dash-empty">Kein Wochenziel für letzte Woche gesetzt.</p>
@@ -205,14 +214,14 @@
             <form method="post" action="{% url 'reviews:save-new-weekly-goal' iso_year=review.iso_year iso_week=review.iso_week %}">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{% url 'reviews:detail' iso_year=review.iso_year iso_week=review.iso_week %}">
-                <div class="form-field">
-                    <label for="{{ new_weekly_goal_form.weekly_goal_projekt.id_for_label }}">Wochenziel (Projekt)</label>
+                <label class="card-field-label" for="{{ new_weekly_goal_form.weekly_goal_projekt.id_for_label }}">Wochenziel (Projekt)</label>
+                <div class="inline-save">
                     {{ new_weekly_goal_form.weekly_goal_projekt }}
+                    <button type="submit" class="card-save"><i class="bi bi-check2"></i> Speichern</button>
                 </div>
                 {% if not active_projekte_for_goal %}
                     <p class="list-row-sub" style="margin-top: 0.4rem;">Keine aktiven Projekte. <a href="{% url 'goals:projekt-create' %}">Neues Projekt anlegen</a></p>
                 {% endif %}
-                <div class="form-actions"><button type="submit">Speichern</button></div>
             </form>
         </div>
 
@@ -224,23 +233,23 @@
             </div>
             <ul class="dash-mini-list">
                 {% for notiz in notizen %}
-                    <li>
+                    <li class="notiz-row">
                         <div class="list-row-title">{{ notiz.title }}</div>
-                        {% if notiz.comment %}<div class="list-row-sub">{{ notiz.comment|truncatechars:90 }}</div>{% endif %}
-                        <div class="d-flex flex-wrap gap-3 mt-1">
-                            <a class="icon-btn" href="{% url 'goals:projekt-create' %}?from_notiz={{ notiz.pk }}&next={% url 'reviews:detail' iso_year=review.iso_year iso_week=review.iso_week %}" target="_blank" rel="noopener">In Projekt</a>
-                            <a class="icon-btn" href="{% url 'dokumente:edit' pk=notiz.pk %}?next={% url 'reviews:detail' iso_year=review.iso_year iso_week=review.iso_week %}" target="_blank" rel="noopener">Bearbeiten</a>
+                        <div class="row-actions">
+                            <a class="row-action-icon" href="{% url 'goals:projekt-create' %}?from_notiz={{ notiz.pk }}&next={% url 'reviews:detail' iso_year=review.iso_year iso_week=review.iso_week %}" target="_blank" rel="noopener" title="In Projekt umwandeln" aria-label="In Projekt umwandeln"><i class="bi bi-kanban"></i></a>
+                            <a class="row-action-icon" href="{% url 'dokumente:edit' pk=notiz.pk %}?next={% url 'reviews:detail' iso_year=review.iso_year iso_week=review.iso_week %}" target="_blank" rel="noopener" title="Bearbeiten" aria-label="Bearbeiten"><i class="bi bi-pencil"></i></a>
                             <form method="post" action="{% url 'dokumente:archive' pk=notiz.pk %}">
                                 {% csrf_token %}
                                 <input type="hidden" name="next" value="{% url 'reviews:detail' iso_year=review.iso_year iso_week=review.iso_week %}">
-                                <button type="submit" class="icon-btn">Archivieren</button>
+                                <button type="submit" class="row-action-icon is-warn" title="Archivieren" aria-label="Archivieren"><i class="bi bi-archive"></i></button>
                             </form>
-                            <form method="post" action="{% url 'dokumente:delete' pk=notiz.pk %}">
+                            <form method="post" action="{% url 'dokumente:delete' pk=notiz.pk %}" onsubmit="return confirm('Notiz \'{{ notiz.title|escapejs }}\' wirklich endgültig löschen?');">
                                 {% csrf_token %}
                                 <input type="hidden" name="next" value="{% url 'reviews:detail' iso_year=review.iso_year iso_week=review.iso_week %}">
-                                <button type="submit" class="icon-btn" style="color: var(--sb-danger);">Löschen</button>
+                                <button type="submit" class="row-action-icon is-danger" title="Löschen" aria-label="Löschen"><i class="bi bi-trash3"></i></button>
                             </form>
                         </div>
+                        {% if notiz.comment %}<div class="list-row-sub">{{ notiz.comment|truncatechars:90 }}</div>{% endif %}
                     </li>
                 {% empty %}
                     <li class="dash-empty">Keine offenen Notizen.</li>
@@ -267,10 +276,10 @@
             <form method="post" action="{% url 'reviews:save-status' iso_year=review.iso_year iso_week=review.iso_week %}">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{% url 'reviews:detail' iso_year=review.iso_year iso_week=review.iso_week %}">
-                <div class="form-field">
+                <div class="inline-save">
                     {{ status_form.status }}
+                    <button type="submit" class="card-save"><i class="bi bi-check2"></i> Speichern</button>
                 </div>
-                <div class="form-actions"><button type="submit">Speichern</button></div>
             </form>
             <p class="list-row-sub" style="margin-top: 0.9rem;"><a href="{% url 'reviews:history' %}">Alle Wochenrückblicke ansehen</a></p>
         </div>

@@ -903,6 +903,14 @@
     transition: background 0.12s ease, color 0.12s ease;
 }
 
+/* Pico's `button[type="submit"] { width: 100% }` outranks the plain class
+   selector, which squeezed submit icons inside inline-flex forms. */
+button.row-action-icon {
+    width: 30px;
+    flex-shrink: 0;
+    margin: 0;
+}
+
 .row-action-icon:hover {
     background: var(--sb-hover, rgba(15, 23, 42, 0.06));
     color: var(--accent, #2156c9);
@@ -1405,38 +1413,31 @@ a.history-day:hover {
     font-size: 0.8rem;
 }
 
-.manual-dates .edit-link {
-    font-family: "Inter", sans-serif;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: #2156c9;
-    text-decoration: none;
-}
-
-.manual-dates .edit-link:hover {
-    text-decoration: underline;
-}
-
 .delete-link-form {
     display: inline-flex;
     margin: 0;
 }
 
-.manual-dates .delete-link {
-    background: none;
-    border: 0;
-    margin: 0;
-    padding: 0;
-    width: auto;
-    font-family: "Inter", sans-serif;
-    font-weight: 600;
-    font-size: 0.8rem;
-    color: var(--sb-danger);
-    cursor: pointer;
+/* Edit/delete follow the date fields as icon buttons, bottom-aligned
+   with the inputs. */
+.manual-dates {
+    align-items: flex-end !important;
 }
 
-.manual-dates .delete-link:hover {
-    text-decoration: underline;
+.manual-dates input[type="date"] {
+    margin-bottom: 0;
+}
+
+.manual-dates .edit-link,
+.manual-dates .delete-link-form {
+    align-self: flex-end;
+    margin-bottom: 0;
+    position: relative;
+    top: -24px; /* centre on the 62px date inputs above the row padding */
+}
+
+.manual-dates .delete-link-form {
+    margin-left: -0.6rem;
 }
 
 /* Muskelgruppen-Diagramm */
@@ -2928,9 +2929,154 @@ ul[class] > li {
     margin-top: 0.15rem;
 }
 
+/* Wochenrückblick: collapsible cards */
+.dash-card-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    margin: 0;
+    padding: 0;
+    flex-shrink: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--pico-muted-color);
+    cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease;
+}
+
+.dash-card-toggle:hover,
+.dash-card-toggle:focus-visible {
+    background: var(--sb-hover);
+    color: var(--ink-950);
+}
+
+.dash-card-toggle i {
+    transition: transform 0.18s ease;
+}
+
+.dash-card.is-collapsed .dash-card-toggle i {
+    transform: rotate(-90deg);
+}
+
+.dash-card.is-collapsed > .dash-card-header {
+    margin-bottom: 0;
+}
+
+.dash-card.is-collapsed > .dash-card-body {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dash-card-toggle i { transition: none; }
+}
+
+/* Wochenrückblick: compact save buttons inside cards */
+button.card-save {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    width: auto;
+    margin: 0;
+    flex-shrink: 0;
+    font-family: "Inter", sans-serif;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--ink-950);
+    background: var(--surface);
+    border: 1px solid var(--sb-border);
+    border-radius: 999px;
+    padding: 0.35rem 0.85rem;
+    box-shadow: none;
+    cursor: pointer;
+    transition: background 0.1s ease;
+}
+
+button.card-save:hover,
+button.card-save:focus-visible {
+    color: var(--ink-950);
+    background: var(--sb-hover);
+    border-color: var(--sb-border);
+}
+
+.card-save i {
+    color: #178a4c;
+}
+
+.card-save-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 0.6rem;
+    margin-bottom: 0.4rem;
+}
+
+.card-field-label {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--pico-muted-color);
+    margin-bottom: 0.3rem;
+}
+
+.inline-save {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.inline-save select {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0.4rem 2rem 0.4rem 0.75rem;
+    font-size: 0.85rem;
+    height: auto;
+    background-position: center right 0.6rem;
+}
+
+/* Notiz rows: title + actions on one line, comment beneath */
+.dash-mini-list li.notiz-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    column-gap: 0.5rem;
+}
+
+.notiz-row .list-row-title {
+    padding-top: 0.3rem;
+    overflow-wrap: anywhere;
+}
+
+.notiz-row .row-actions {
+    margin-right: -0.4rem;
+}
+
+.notiz-row .list-row-sub {
+    grid-column: 1 / -1;
+    overflow-wrap: anywhere;
+}
+
+/* Zielsetzung rows: details icon + confirm pill on one axis */
+.zoom-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+}
+
+.confirm-slot {
+    display: inline-flex;
+}
+
 /* Wochenrückblick: confirm-toggle pill */
 .confirm-toggle {
     display: inline-flex;
+    width: auto;
+    margin: 0;
+    line-height: 1.4;
     align-items: center;
     gap: 0.3rem;
     font-family: "Inter", sans-serif;

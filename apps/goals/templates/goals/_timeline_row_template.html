@@ -13,10 +13,10 @@
     <div class="manual-dates" data-id="">
         <label>Von <input type="date" class="manual-start"></label>
         <label>Bis <input type="date" class="manual-end"></label>
-        <a class="edit-link" href="#">Bearbeiten</a>
+        <a class="edit-link row-action-icon" href="#" title="Bearbeiten" aria-label="Bearbeiten"><i class="bi bi-pencil"></i></a>
         <form class="delete-link-form" method="post" action="#" onsubmit="return confirm('Projekt wirklich endgültig löschen?');">
             {% csrf_token %}
-            <button type="submit" class="delete-link">Löschen</button>
+            <button type="submit" class="delete-link row-action-icon is-danger" title="Löschen" aria-label="Löschen"><i class="bi bi-trash3"></i></button>
         </form>
     </div>
 </div>

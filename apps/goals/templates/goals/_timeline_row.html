@@ -20,10 +20,10 @@
     <div class="manual-dates" data-id="{{ bar.projekt.id }}">
         <label>Von <input type="date" class="manual-start" value="{{ bar.projekt.start_date|date:'Y-m-d' }}"></label>
         <label>Bis <input type="date" class="manual-end" value="{{ bar.projekt.end_date|date:'Y-m-d' }}"></label>
-        <a class="edit-link" href="{% url 'goals:projekt-edit' pk=bar.projekt.id %}">Bearbeiten</a>
+        <a class="edit-link row-action-icon" href="{% url 'goals:projekt-edit' pk=bar.projekt.id %}" title="Bearbeiten" aria-label="Bearbeiten"><i class="bi bi-pencil"></i></a>
         <form class="delete-link-form" method="post" action="{% url 'goals:projekt-delete' pk=bar.projekt.id %}" onsubmit="return confirm('Projekt „{{ bar.projekt.title|escapejs }}“ wirklich endgültig löschen?');">
             {% csrf_token %}
-            <button type="submit" class="delete-link">Löschen</button>
+            <button type="submit" class="delete-link row-action-icon is-danger" title="Löschen" aria-label="Löschen"><i class="bi bi-trash3"></i></button>
         </form>
     </div>
 </div>

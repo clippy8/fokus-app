@@ -306,6 +306,23 @@
                     header.closest('.list-group').classList.toggle('collapsed');
                 });
             });
+            // Cards with data-collapsible="<key>" fold via their header
+            // chevron; the state is remembered per card in localStorage.
+            document.querySelectorAll('.dash-card[data-collapsible]').forEach(function (card) {
+                var key = 'card-collapsed:' + card.dataset.collapsible;
+                var toggle = card.querySelector('.dash-card-toggle');
+                if (!toggle) return;
+                function apply(collapsed) {
+                    card.classList.toggle('is-collapsed', collapsed);
+                    toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+                }
+                apply(localStorage.getItem(key) === '1');
+                toggle.addEventListener('click', function () {
+                    var collapsed = !card.classList.contains('is-collapsed');
+                    apply(collapsed);
+                    localStorage.setItem(key, collapsed ? '1' : '0');
+                });
+            });
             document.querySelectorAll('.star-rating').forEach(function (group) {
                 var input = document.getElementById(group.dataset.target);
                 var stars = group.querySelectorAll('i[data-value]');
