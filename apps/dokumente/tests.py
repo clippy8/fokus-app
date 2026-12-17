@@ -74,21 +74,22 @@ class DokumentListGenreFilterTests(TestCase):
         return sorted(d.title for group in response.context["type_groups"] for d in group["documents"])
 
     def test_filter_by_genre(self):
-        response = self._get(genre=self.fantasy.pk)
+        response = self._get(type=Dokument.BUCH, genre=self.fantasy.pk)
         self.assertEqual(self._titles(response), ["Hobbit"])
         self.assertEqual(response.context["selected_genre"], str(self.fantasy.pk))
 
     def test_filter_without_genre(self):
-        self.assertEqual(self._titles(self._get(genre="none")), ["Ohne"])
+        self.assertEqual(self._titles(self._get(type=Dokument.BUCH, genre="none")), ["Ohne"])
 
     def test_options_are_limited_to_selected_type_and_used_genres(self):
         response = self._get(type=Dokument.FILM)
-        names = [g.name for group in response.context["genre_groups"] for g in group["genres"]]
-        self.assertEqual(names, ["Fantasy"])
+        self.assertEqual([g.name for g in response.context["genre_options"]], ["Fantasy"])
+        self.assertContains(response, 'name="genre"')
 
-    def test_options_grouped_by_type_without_type_filter(self):
-        groups = self._get().context["genre_groups"]
-        self.assertEqual([g["label"] for g in groups], ["Bücher", "Filme"])
+    def test_no_genre_filter_without_type(self):
+        response = self._get(genre=self.fantasy.pk)
+        self.assertNotContains(response, 'name="genre"')
+        self.assertEqual(len(self._titles(response)), 4)
 
     def test_genre_of_other_type_is_ignored(self):
         response = self._get(type=Dokument.FILM, genre=self.fantasy.pk)
@@ -99,7 +100,7 @@ class DokumentListGenreFilterTests(TestCase):
         other = User.objects.create_user(username="bob", password="pw")
         foreign = Genre.objects.create(user=other, type=Dokument.BUCH, name="Fremd")
         Dokument.objects.create(user=other, type=Dokument.BUCH, title="Fremdbuch", genre=foreign)
-        self.assertEqual(len(self._titles(self._get(genre=foreign.pk))), 4)
+        self.assertEqual(len(self._titles(self._get(type=Dokument.BUCH, genre=foreign.pk))), 3)
 
 
 class DokumentNotesAPITests(TestCase):
