@@ -541,14 +541,36 @@
     flex-wrap: wrap;
 }
 
+/* Same quiet pill as the day-nav links (e.g. "Eintrag hinzufügen" on the
+   Essen page) instead of Pico's solid primary button. */
 .page-header-actions a[role="button"],
 .page-header-actions button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
     width: auto;
     margin: 0;
     font-family: "Inter", sans-serif;
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     font-weight: 600;
-    padding: 0.5rem 1rem;
+    line-height: 1.5;
+    text-decoration: none;
+    color: var(--ink-950);
+    background: var(--surface);
+    border: 1px solid var(--sb-border);
+    border-radius: 999px;
+    padding: 0.35rem 0.85rem;
+    box-shadow: none;
+    transition: background 0.1s ease;
+}
+
+.page-header-actions a[role="button"]:hover,
+.page-header-actions a[role="button"]:focus-visible,
+.page-header-actions button:hover,
+.page-header-actions button:focus-visible {
+    color: var(--ink-950);
+    background: var(--sb-hover);
+    border-color: var(--sb-border);
 }
 
 /* Grouped list-card views (Dokumente, Habits, Übungen, Todos, Finanzen, ...) */

@@ -131,7 +131,7 @@
                     </ul>
                     {% if food_entries %}<p class="list-row-sub">Summe: {{ food_totals.total_calories|default:0 }} kcal / {{ food_totals.total_protein|default:0 }} g Protein</p>{% endif %}
                     <div class="page-header-actions" style="margin-top: 0.75rem;">
-                        <a href="{% url 'fitness:food-entry-add' date=day.date|date:'Y-m-d' %}" role="button" class="secondary">+ Essen hinzufügen</a>
+                        <a href="{% url 'fitness:food-entry-add' date=day.date|date:'Y-m-d' %}" role="button" class="secondary"><i class="bi bi-plus-lg"></i> Essen hinzufügen</a>
                     </div>
                 </div>
                 <div>
@@ -151,7 +151,7 @@
                         {% endfor %}
                     </ul>
                     <div class="page-header-actions" style="margin-top: 0.75rem;">
-                        <a href="{% url 'fitness:workout-day' date=day.date|date:'Y-m-d' %}" role="button" class="secondary">+ Training hinzufügen</a>
+                        <a href="{% url 'fitness:workout-day' date=day.date|date:'Y-m-d' %}" role="button" class="secondary"><i class="bi bi-plus-lg"></i> Training hinzufügen</a>
                     </div>
                 </div>
             </div>
@@ -173,7 +173,7 @@
                 {% endfor %}
             </ul>
             <div class="page-header-actions" style="margin-top: 0.75rem;">
-                <a href="{% url 'goals:todo-add' %}" role="button" class="secondary">+ Neues ToDo</a>
+                <a href="{% url 'goals:todo-add' %}" role="button" class="secondary"><i class="bi bi-plus-lg"></i> Neues ToDo</a>
             </div>
         </div>
 
@@ -195,7 +195,7 @@
                 {% endfor %}
             </ul>
             <div class="page-header-actions" style="margin-top: 0.75rem;">
-                <a href="{% url 'dokumente:add' %}?type=notiz" role="button" class="secondary" target="_blank" rel="noopener">+ Neue Notiz</a>
+                <a href="{% url 'dokumente:add' %}?type=notiz" role="button" class="secondary" target="_blank" rel="noopener"><i class="bi bi-plus-lg"></i> Neue Notiz</a>
             </div>
         </div>
 
