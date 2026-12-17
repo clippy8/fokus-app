@@ -38,11 +38,13 @@
                 </td>
                 <td>{{ m.water_ratio_percent|default:"—" }} %</td>
                 <td class="list-row-actions">
-                    <a href="{% url 'fitness:body-measurement-edit' pk=m.pk %}">Bearbeiten</a>
-                    <form method="post" action="{% url 'fitness:body-measurement-delete' pk=m.pk %}">
-                        {% csrf_token %}
-                        <button type="submit">Löschen</button>
-                    </form>
+                    <div class="row-actions">
+                        <a href="{% url 'fitness:body-measurement-edit' pk=m.pk %}" class="row-action-icon" title="Bearbeiten" aria-label="Bearbeiten"><i class="bi bi-pencil"></i></a>
+                        <form method="post" action="{% url 'fitness:body-measurement-delete' pk=m.pk %}" onsubmit="return confirm('Messung vom {{ m.date|date:"d.m.Y" }} wirklich löschen?');">
+                            {% csrf_token %}
+                            <button type="submit" class="row-action-icon is-danger" title="Löschen" aria-label="Löschen"><i class="bi bi-trash3"></i></button>
+                        </form>
+                    </div>
                 </td>
             </tr>
             {% empty %}

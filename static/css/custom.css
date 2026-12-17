@@ -517,6 +517,7 @@
 
 /* Page header (title + primary action, shared by list views) */
 .page-header {
+    margin-top: 1.5rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
