@@ -398,3 +398,41 @@ class TodoAPICompletionTests(TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.data["status"], "open")
         self.assertIsNone(response.data["completed_at"])
+
+
+class ProjektMeilensteinChoicesTests(TestCase):
+    def setUp(self):
+        from .forms import ProjektCreateForm
+
+        self.form_class = ProjektCreateForm
+        self.user = User.objects.create_user(username="grouping", password="pw")
+        today = timezone.localdate()
+        self.ziel_a = make_ziel(self.user, "Ziel A", end_date=today + timedelta(days=200))
+        self.ziel_b = make_ziel(self.user, "Ziel B", end_date=today + timedelta(days=300))
+        # Deadlines interleave across goals, which used to mix the dropdown.
+        self.b1 = make_meilenstein(self.ziel_b, "B früh", deadline=today + timedelta(days=10))
+        self.a2 = make_meilenstein(self.ziel_a, "A spät", deadline=today + timedelta(days=90))
+        self.a1 = make_meilenstein(self.ziel_a, "A früh", deadline=today + timedelta(days=20))
+        self.b2 = make_meilenstein(self.ziel_b, "B spät", deadline=today + timedelta(days=80))
+
+    def test_milestones_grouped_by_goal_and_sorted_by_deadline(self):
+        choices = list(self.form_class(user=self.user).fields["meilenstein"].choices)
+        groups = [(label, [pk for pk, _ in options]) for label, options in choices[1:]]
+        self.assertEqual(choices[0][0], "")
+        self.assertEqual(
+            groups,
+            [("Ziel A", [self.a1.pk, self.a2.pk]), ("Ziel B", [self.b1.pk, self.b2.pk])],
+        )
+
+    def test_grouped_form_still_validates_selection(self):
+        form = self.form_class(
+            data={"meilenstein": self.b2.pk, "title": "P", "status": Projekt._meta.get_field("status").default},
+            user=self.user,
+        )
+        form.is_valid()
+        self.assertNotIn("meilenstein", form.errors)
+
+    def test_dropdown_renders_optgroups(self):
+        html = str(self.form_class(user=self.user)["meilenstein"])
+        self.assertIn('<optgroup label="Ziel A">', html)
+        self.assertLess(html.index("A früh"), html.index("A spät"))

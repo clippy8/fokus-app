@@ -116,8 +116,25 @@ class ProjektCreateForm(forms.ModelForm):
         instance = kwargs.get("instance")
         if instance and instance.pk and instance.meilenstein_id not in queryset.values_list("pk", flat=True):
             queryset = Meilenstein.objects.filter(pk=instance.meilenstein_id) | queryset
-        self.fields["meilenstein"].queryset = queryset.select_related("jahresziel")
-        self.fields["meilenstein"].label_from_instance = lambda m: f"{m.jahresziel.title} › {m.title}"
+        queryset = queryset.select_related("jahresziel").order_by(
+            "jahresziel__end_date", "jahresziel__order", "jahresziel_id", "deadline", "order", "id"
+        )
+        field = self.fields["meilenstein"]
+        field.queryset = queryset
+        field.choices = self._grouped_meilenstein_choices(queryset, field.empty_label)
+
+    @staticmethod
+    def _grouped_meilenstein_choices(meilensteine, empty_label):
+        """Group the dropdown by Jahresziel (<optgroup>), Meilensteine by deadline within."""
+        groups = []
+        for meilenstein in meilensteine:
+            ziel = meilenstein.jahresziel
+            if not groups or groups[-1][0] != ziel.pk:
+                label = f"{ziel.title} (archiviert)" if ziel.archived else ziel.title
+                groups.append((ziel.pk, label, []))
+            groups[-1][2].append((meilenstein.pk, f"{meilenstein.title} · bis {meilenstein.deadline:%d.%m.%Y}"))
+        choices = [("", empty_label)] if empty_label is not None else []
+        return choices + [(label, options) for _, label, options in groups]
 
 
 class OnboardingProjektIdeaForm(forms.ModelForm):
