@@ -69,7 +69,19 @@ def compute_app_usage_streak(user, today=None):
     return {"length": length, "today_secured": day_qualifies(today)}
 
 
+STREAK_FREEZES_PER_WEEK = 2
+
+
 def compute_sport_streak(user, today=None):
+    """Number of workout days in the current, unbroken sport streak.
+
+    Rest days act as streak freezes: up to STREAK_FREEZES_PER_WEEK per ISO
+    week (Mon-Sun) neither count toward the streak nor reset it. The first
+    rest day beyond that week's allowance ends the streak.
+
+    Walks backward from yesterday; today is still pending (``today_secured``)
+    and never uses up a freeze.
+    """
     today = today or timezone.localdate()
     window_start = today - timedelta(days=STREAK_LOOKBACK_DAYS)
 
@@ -78,43 +90,19 @@ def compute_sport_streak(user, today=None):
         .values_list("day__date", flat=True)
         .distinct()
     )
-    earliest_workout_date = min(workout_dates) if workout_dates else None
-
-    def has_nearby_activity(d):
-        # A rest day only extends the streak if it sits amid genuine recent activity -
-        # otherwise a user with no (or long-stale) workout history would get a phantom
-        # streak purely from unused weekly "Joker" allowances.
-        return any(abs((d - hd).days) <= 6 for hd in workout_dates)
 
     length = 0
-    current_week_key = None
-    misses_in_week = 0
+    freezes_used = {}
     d = today - timedelta(days=1)
     while d >= window_start:
-        if earliest_workout_date is None or d < earliest_workout_date:
-            # Never forgive a rest day that predates the user's very first logged
-            # workout - otherwise a brand-new workout "justifies" phantom Joker
-            # days before any activity ever happened (has_nearby_activity looks
-            # both backward and forward from d).
-            break
-
-        week_key = d.isocalendar()[:2]
-        if week_key != current_week_key:
-            current_week_key = week_key
-            misses_in_week = 0
-
         if d in workout_dates:
             length += 1
-            d -= timedelta(days=1)
-            continue
-
-        if misses_in_week < 2 and has_nearby_activity(d):
-            misses_in_week += 1
-            length += 1
-            d -= timedelta(days=1)
-            continue
-
-        break
+        else:
+            week_key = d.isocalendar()[:2]
+            if freezes_used.get(week_key, 0) >= STREAK_FREEZES_PER_WEEK:
+                break
+            freezes_used[week_key] = freezes_used.get(week_key, 0) + 1
+        d -= timedelta(days=1)
 
     return {"length": length, "today_secured": today in workout_dates}
 

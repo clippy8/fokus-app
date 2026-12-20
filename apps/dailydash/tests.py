@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import date, timedelta
 
 from django.contrib.auth.models import User
 from django.test import TestCase
@@ -232,24 +232,67 @@ class SportStreakTests(TestCase):
         day = get_or_create_day(self.user, date)
         WorkoutSet.objects.create(user=self.user, exercise=self.exercise, day=day, set_number=1, reps=10)
 
+    # Fixed dates so week boundaries are deterministic: 2026-12-23 is a Wednesday.
+    WED = date(2026, 12, 23)
+
+    def streak(self, today):
+        return compute_sport_streak(self.user, today=today)
+
+    def test_no_workouts_means_no_streak(self):
+        self.assertEqual(self.streak(self.WED)["length"], 0)
+
     def test_first_ever_workout_today_does_not_backdate_streak(self):
-        self._log_workout(self.today)
-        result = compute_sport_streak(self.user, today=self.today)
+        self._log_workout(self.WED)
+        result = self.streak(self.WED)
         self.assertEqual(result["length"], 0)
         self.assertTrue(result["today_secured"])
 
-    def test_rest_day_between_two_real_workouts_is_forgiven(self):
-        self._log_workout(self.today - timedelta(days=2))
-        self._log_workout(self.today - timedelta(days=1))
-        result = compute_sport_streak(self.user, today=self.today)
-        self.assertEqual(result["length"], 2)
+    def test_consecutive_workouts_count(self):
+        for offset in (1, 2, 3):
+            self._log_workout(self.WED - timedelta(days=offset))
+        self.assertEqual(self.streak(self.WED)["length"], 3)
 
-    def test_joker_rest_day_within_established_streak_still_counts(self):
-        self._log_workout(self.today - timedelta(days=3))
-        # today - 2 is a rest day amid genuine ongoing activity, so it's forgiven.
-        self._log_workout(self.today - timedelta(days=1))
-        result = compute_sport_streak(self.user, today=self.today)
-        self.assertEqual(result["length"], 3)
+    def test_rest_day_between_workouts_keeps_streak_but_does_not_count(self):
+        self._log_workout(self.WED - timedelta(days=3))
+        self._log_workout(self.WED - timedelta(days=1))
+        self.assertEqual(self.streak(self.WED)["length"], 2)
+
+    def test_rest_days_after_last_workout_do_not_grow_the_streak(self):
+        # Last workout on Sunday; Mon + Tue resting. Previously this showed 3.
+        self._log_workout(self.WED - timedelta(days=3))
+        self.assertEqual(self.streak(self.WED)["length"], 1)
+
+    def test_last_workout_more_than_four_days_ago_resets_streak(self):
+        # Today Sun 2026-12-20, last workout Wed 12-16 after a run of training days.
+        # Sat + Fri use this week's two freezes, Thu would be a third one -> reset.
+        for d in (13, 14, 15, 16):
+            self._log_workout(date(2026, 12, d))
+        self.assertEqual(self.streak(date(2026, 12, 20))["length"], 0)
+
+    def test_freezes_are_per_week_not_per_run(self):
+        # Workout Fri 12-18. Today Tue 12-22: Mon uses one freeze of the new week,
+        # Sun + Sat the two freezes of the old week. The streak survives with 1.
+        self._log_workout(date(2026, 12, 18))
+        self.assertEqual(self.streak(date(2026, 12, 22))["length"], 1)
+
+    def test_freeze_does_not_count_toward_streak(self):
+        # Mon, Tue, Thu trained; Wed is a freeze. Streak = 3 training days.
+        for d in (14, 15, 17):
+            self._log_workout(date(2026, 12, d))
+        self.assertEqual(self.streak(date(2026, 12, 18))["length"], 3)
+
+    def test_weekly_rest_quota(self):
+        # Week of Mon 2026-12-14: rest Mon, Wed, Fri (3 rest days, never 2 in a row).
+        for d in (15, 17, 19, 20):
+            self._log_workout(date(2026, 12, d))
+        # Today Mon 21. Walking back: Sun 20 + Sat 19 trained, Fri 18 rest (1), Thu 17 trained,
+        # Wed 16 rest (2), Tue 15 trained, Mon 14 rest -> third rest day that week, streak breaks.
+        self.assertEqual(self.streak(date(2026, 12, 21))["length"], 4)
+
+    def test_long_inactivity_gives_no_streak(self):
+        for offset in range(10, 20):
+            self._log_workout(self.WED - timedelta(days=offset))
+        self.assertEqual(self.streak(self.WED)["length"], 0)
 
 
 class DayJournalAPITests(TestCase):
