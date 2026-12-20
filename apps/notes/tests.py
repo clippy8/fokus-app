@@ -6,7 +6,7 @@ from apps.dokumente.models import Dokument
 
 from .forms import NoteForm
 from .models import Note
-from .rendering import render_markdown_for_scope, render_note_blocks, split_into_blocks
+from .wikilinks import wikilink_targets
 
 
 class NoteScopeIsolationTests(TestCase):
@@ -26,42 +26,20 @@ class NoteScopeIsolationTests(TestCase):
         self.assertEqual(titles_a, {"Nur in A"})
         self.assertEqual(titles_b, {"Nur in B"})
 
-    def test_wikilink_resolves_within_same_scope(self):
+    def test_wikilink_targets_only_cover_same_scope(self):
         target = Note.objects.create(**Note.scope_for(self.dok_a), title="Ziel-Notiz", body="Inhalt")
-        html = render_markdown_for_scope(self.ct, self.dok_a.pk, "Siehe [[Ziel-Notiz]]")
+        Note.objects.create(**Note.scope_for(self.dok_b), title="Fremd", body="x")
 
-        self.assertIn('class="wikilink"', html)
-        self.assertIn(f"/notizen/{target.pk}/", html)
-        self.assertNotIn("wikilink-broken", html)
+        targets = wikilink_targets(self.ct, self.dok_a.pk)
 
-    def test_wikilink_does_not_resolve_across_different_parents(self):
-        Note.objects.create(**Note.scope_for(self.dok_b), title="Ziel-Notiz", body="anderes Dokument")
-        html = render_markdown_for_scope(self.ct, self.dok_a.pk, "Siehe [[Ziel-Notiz]]")
+        self.assertEqual(set(targets), {"ziel-notiz"})
+        self.assertIn(f"/notizen/{target.pk}/", targets["ziel-notiz"])
 
-        self.assertIn("wikilink-broken", html)
-        self.assertNotIn("hx-get", html)
-
-    def test_wikilink_with_custom_display_text(self):
-        target = Note.objects.create(**Note.scope_for(self.dok_a), title="Ziel-Notiz", body="Inhalt")
-        html = render_markdown_for_scope(self.ct, self.dok_a.pk, "Siehe [[Ziel-Notiz|hier]]")
-
-        self.assertIn(">hier<", html)
-        self.assertIn(f"/notizen/{target.pk}/", html)
-
-    def test_script_tags_are_stripped(self):
-        html = render_markdown_for_scope(self.ct, self.dok_a.pk, "Hallo <script>alert(1)</script> Welt")
-
-        self.assertNotIn("<script", html)
-        self.assertIn("Hallo", html)
-        self.assertIn("Welt", html)
-
-    def test_self_link_does_not_render_as_clickable(self):
+    def test_current_note_resolves_but_is_not_clickable(self):
         note = Note.objects.create(**Note.scope_for(self.dok_a), title="Selbstbezug", body="[[Selbstbezug]]")
-        html = render_markdown_for_scope(self.ct, self.dok_a.pk, note.body, exclude_note_id=note.pk)
-
-        self.assertIn('class="wikilink"', html)
-        self.assertNotIn("hx-get", html)
-        self.assertNotIn("wikilink-broken", html)
+        targets = wikilink_targets(self.ct, self.dok_a.pk, current_note_id=note.pk)
+        self.assertIn("selbstbezug", targets)
+        self.assertIsNone(targets["selbstbezug"])
 
 
 class NoteFormTests(TestCase):
@@ -123,47 +101,40 @@ class NoteViewTests(TestCase):
         self.assertFalse(Note.objects.filter(pk=note.pk).exists())
 
 
-class BlockSplittingTests(TestCase):
+class NoteEditorTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username="erin", password="pw")
         self.dok = Dokument.objects.create(user=self.user, type=Dokument.NOTIZ, title="Dokument")
-        self.ct = ContentType.objects.get_for_model(Dokument)
+        self.client.force_login(self.user)
+        self.note = Note.objects.create(**Note.scope_for(self.dok), title="Formeln", body="")
+        self.url = f"/dokumente/{self.dok.pk}/notizen/{self.note.pk}/"
 
-    def test_each_line_becomes_its_own_block(self):
-        body = "# Titel\n\nErster Absatz\n\n- Punkt eins\n- Punkt zwei"
-        blocks = split_into_blocks(body)
-        self.assertEqual(blocks, ["# Titel", "Erster Absatz", "- Punkt eins", "- Punkt zwei"])
+    def test_editor_embeds_raw_markdown_as_json(self):
+        self.note.body = "# Titel\n$a<b$ </script><script>alert(1)</script>"
+        self.note.save()
+        response = self.client.get(self.url)
+        content = response.content.decode()
+        self.assertIn("notes-cm-mount", content)
+        self.assertNotIn("<script>alert(1)", content)
+        self.assertIn("\\u003C/script\\u003E", content)
 
-    def test_fenced_code_block_stays_together(self):
-        body = "Text davor\n\n```python\nprint('hi')\n\nprint('blank line inside')\n```\n\nText danach"
-        blocks = split_into_blocks(body)
-        self.assertEqual(
-            blocks,
-            [
-                "Text davor",
-                "```python\nprint('hi')\n\nprint('blank line inside')\n```",
-                "Text danach",
-            ],
+    def test_autosave_returns_status_and_sidebar_only(self):
+        response = self.client.post(
+            self.url, {"title": "Formeln", "body": "$$x^2$$"}, HTTP_X_NOTES_AUTOSAVE="1"
         )
+        content = response.content.decode()
+        self.note.refresh_from_db()
+        self.assertEqual(self.note.body, "$$x^2$$")
+        self.assertIn("Gespeichert", content)
+        self.assertIn("notes-sidebar-list", content)
+        self.assertNotIn("notes-cm-mount", content)
 
-    def test_table_rows_stay_together(self):
-        body = "| A | B |\n|---|---|\n| 1 | 2 |"
-        blocks = split_into_blocks(body)
-        self.assertEqual(blocks, [body])
-
-    def test_blank_lines_are_ignored(self):
-        self.assertEqual(split_into_blocks("\n\nHallo\n\n\n"), ["Hallo"])
-
-    def test_empty_body_has_no_blocks(self):
-        self.assertEqual(split_into_blocks(""), [])
-
-    def test_render_note_blocks_resolves_wikilink_within_scope(self):
-        target = Note.objects.create(**Note.scope_for(self.dok), title="Ziel", body="x")
-        blocks = render_note_blocks(self.ct, self.dok.pk, "[[Ziel]]\n\nzweite Zeile")
-        self.assertEqual(len(blocks), 2)
-        self.assertIn(f"/notizen/{target.pk}/", blocks[0]["html"])
-        self.assertIn("zweite Zeile", blocks[1]["html"])
-
-    def test_render_note_blocks_strips_script_tags(self):
-        blocks = render_note_blocks(self.ct, self.dok.pk, "<script>alert(1)</script>")
-        self.assertNotIn("<script", blocks[0]["html"])
+    def test_autosave_keeps_body_when_title_is_duplicate(self):
+        Note.objects.create(**Note.scope_for(self.dok), title="Vergeben", body="x")
+        response = self.client.post(
+            self.url, {"title": "Vergeben", "body": "neuer Text"}, HTTP_X_NOTES_AUTOSAVE="1"
+        )
+        self.note.refresh_from_db()
+        self.assertEqual(self.note.title, "Formeln")
+        self.assertEqual(self.note.body, "neuer Text")
+        self.assertIn("Titel nicht", response.content.decode())

@@ -1,4 +1,5 @@
 <div class="notes-editor" id="notes-editor-{{ note.pk }}">
+    {{ editor_data|json_script }}
     <form data-save-url="{% url url_names.detail parent.pk note.pk %}">
         {% csrf_token %}
 
@@ -15,17 +16,10 @@
         </div>
         {% if form.title.errors %}<div class="form-field-error">{{ form.title.errors|join:", " }}</div>{% endif %}
 
-        <div class="notes-live-preview" id="notes-live-preview-{{ note.pk }}">
-            {% for block in blocks %}
-            <div class="note-block" data-raw="{{ block.raw }}">{{ block.html|safe }}</div>
-            {% endfor %}
-            <div class="note-block note-block--new" data-raw="">
-                <p class="note-block-placeholder">+ Zeile hinzufügen</p>
-            </div>
-        </div>
+        <div class="notes-cm-mount" id="notes-cm-{{ note.pk }}"></div>
 
         <div class="notes-save-status" id="notes-save-status-{{ note.pk }}">
-            <span class="notes-save-ok"><i class="bi bi-check2"></i> Gespeichert {{ note.updated_at|date:"H:i" }}</span>
+            {% include "notes/_save_status.html" %}
         </div>
     </form>
 </div>

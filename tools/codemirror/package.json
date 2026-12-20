@@ -1,0 +1,16 @@
+{
+  "name": "fokus-codemirror-bundle",
+  "private": true,
+  "scripts": {
+    "build": "esbuild entry.js --bundle --minify --format=iife --global-name=CM --outfile=../../static/js/vendor/codemirror.bundle.js"
+  },
+  "devDependencies": {
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-markdown": "6.5.3",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.3",
+    "@lezer/markdown": "1.8.3",
+    "esbuild": "0.28.2"
+  }
+}

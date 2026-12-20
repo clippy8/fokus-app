@@ -1,0 +1,5 @@
+{% if form.errors %}
+<span class="notes-save-error"><i class="bi bi-exclamation-circle"></i> Text gespeichert, Titel nicht: {% for errors in form.errors.values %}{{ errors|join:", " }}{% endfor %}</span>
+{% else %}
+<span class="notes-save-ok"><i class="bi bi-check2"></i> Gespeichert {{ note.updated_at|date:"H:i" }}</span>
+{% endif %}

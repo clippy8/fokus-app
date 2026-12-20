@@ -2,8 +2,10 @@
 
 {% block title %}{% if projekt %}Projekt bearbeiten{% else %}Neues Projekt{% endif %} — Fokus App{% endblock %}
 
+{% block main_class %}{% if projekt %}container-fluid workspace-main{% else %}container{% endif %}{% endblock %}
+
 {% block content %}
-<div class="form-page">
+<div class="form-page{% if projekt %} form-page--workspace{% endif %}">
     <a href="{{ next }}" class="form-back"><i class="bi bi-arrow-left"></i> Zurück zur Übersicht</a>
 
     {% if no_meilenstein %}
@@ -12,6 +14,8 @@
         <a href="{% url 'goals:list' %}" role="button">Zu den Zielen</a>
     </div>
     {% else %}
+    <div class="workspace">
+    <div class="workspace-details">
     <div class="form-card">
         {% if form.non_field_errors %}
             <div class="form-field-error" style="margin-bottom: 1rem;">{{ form.non_field_errors|join:", " }}</div>
@@ -90,9 +94,14 @@
         {% endif %}
     </div>
 
+    </div>
+
     {% if projekt %}
+    <div class="workspace-notes">
         {% include "notes/_panel.html" with parent=projekt url_names=note_url_names %}
+    </div>
     {% endif %}
+    </div>
     {% endif %}
 </div>
 {% endblock %}

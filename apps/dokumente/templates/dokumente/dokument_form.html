@@ -2,10 +2,14 @@
 
 {% block title %}Dokument — Fokus App{% endblock %}
 
+{% block main_class %}{% if dokument %}container-fluid workspace-main{% else %}container{% endif %}{% endblock %}
+
 {% block content %}
-<div class="form-page">
+<div class="form-page{% if dokument %} form-page--workspace{% endif %}">
     <a href="{% url 'dokumente:list' %}" class="form-back"><i class="bi bi-arrow-left"></i> Zurück zu Dokumente</a>
 
+    <div class="workspace">
+    <div class="workspace-details">
     <div class="form-card">
         {% if form.non_field_errors %}
             <div class="form-field-error" style="margin-bottom: 1rem;">{{ form.non_field_errors|join:", " }}</div>
@@ -121,9 +125,14 @@
         </form>
     </div>
 
+    </div>
+
     {% if dokument %}
+    <div class="workspace-notes">
         {% include "notes/_panel.html" with parent=dokument url_names=note_url_names %}
+    </div>
     {% endif %}
+    </div>
 </div>
 
 {{ genres_by_type|json_script:"genres-by-type-data" }}

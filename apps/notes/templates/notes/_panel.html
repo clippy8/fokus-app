@@ -1,4 +1,5 @@
-<div class="dash-card notes-panel-card" style="margin-top: 1.5rem;">
+{% load static %}
+<div class="dash-card notes-panel-card">
     <div class="dash-card-header" style="--accent: #6b7280;">
         <span class="dash-card-icon"><i class="bi bi-journal-richtext"></i></span>
         <h3>Notizen</h3>
@@ -17,102 +18,7 @@
     </div>
 </div>
 
-<script>
-(function () {
-    var panel = document.querySelector('.notes-panel-card');
-    if (!panel || panel.dataset.notesInit) return;
-    panel.dataset.notesInit = '1';
-
-    function autoGrow(textarea) {
-        textarea.style.height = 'auto';
-        textarea.style.height = (textarea.scrollHeight + 2) + 'px';
-    }
-
-    function reconstructBody(liveEl) {
-        var blocks = Array.prototype.slice.call(liveEl.querySelectorAll('.note-block:not(.note-block--new)'));
-        return blocks.map(function (b) { return b.dataset.raw || ''; }).join('\n\n');
-    }
-
-    function saveNote(form) {
-        var titleInput = form.querySelector('.form-title-input');
-        var liveEl = form.querySelector('.notes-live-preview');
-        htmx.ajax('POST', form.dataset.saveUrl, {
-            source: form,
-            target: '#notes-editor-pane',
-            swap: 'innerHTML',
-            values: { title: titleInput.value, body: reconstructBody(liveEl) },
-        });
-    }
-
-    function startEditing(block) {
-        if (block.classList.contains('note-block--editing')) return;
-        var isNew = block.classList.contains('note-block--new');
-        var raw = isNew ? '' : (block.dataset.raw || '');
-        var textarea = document.createElement('textarea');
-        textarea.className = 'note-block-source';
-        textarea.value = raw;
-        block.classList.add('note-block--editing');
-        block.innerHTML = '';
-        block.appendChild(textarea);
-        autoGrow(textarea);
-        textarea.addEventListener('input', function () { autoGrow(textarea); });
-        textarea.focus();
-        textarea.setSelectionRange(textarea.value.length, textarea.value.length);
-    }
-
-    function addTrailingPlaceholder(liveEl) {
-        var placeholder = document.createElement('div');
-        placeholder.className = 'note-block note-block--new';
-        placeholder.dataset.raw = '';
-        placeholder.innerHTML = '<p class="note-block-placeholder">+ Zeile hinzufügen</p>';
-        liveEl.appendChild(placeholder);
-    }
-
-    panel.addEventListener('click', function (e) {
-        var block = e.target.closest('.note-block');
-        if (!block || block.classList.contains('note-block--editing')) return;
-        startEditing(block);
-    });
-
-    panel.addEventListener('keydown', function (e) {
-        if (e.key !== 'Escape') return;
-        var textarea = e.target;
-        if (!textarea.classList || !textarea.classList.contains('note-block-source')) return;
-        var block = textarea.closest('.note-block');
-        textarea.value = block.classList.contains('note-block--new') ? '' : (block.dataset.raw || '');
-        textarea.blur();
-    });
-
-    panel.addEventListener('focusout', function (e) {
-        var textarea = e.target;
-        if (!textarea.classList || !textarea.classList.contains('note-block-source')) return;
-        var block = textarea.closest('.note-block');
-        var liveEl = block.closest('.notes-live-preview');
-        var wasNew = block.classList.contains('note-block--new');
-        var value = textarea.value.trim();
-
-        if (!value) {
-            if (wasNew) {
-                block.classList.remove('note-block--editing');
-                block.innerHTML = '<p class="note-block-placeholder">+ Zeile hinzufügen</p>';
-                return;
-            }
-            block.remove();
-        } else {
-            block.dataset.raw = value;
-            block.classList.remove('note-block--editing');
-            block.classList.remove('note-block--new');
-            block.textContent = value;
-            if (wasNew) {
-                addTrailingPlaceholder(liveEl);
-            }
-        }
-        saveNote(liveEl.closest('form'));
-    });
-
-    panel.addEventListener('change', function (e) {
-        if (!e.target.classList || !e.target.classList.contains('form-title-input')) return;
-        saveNote(e.target.closest('form'));
-    });
-})();
-</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
+<script src="{% static 'js/vendor/codemirror.bundle.js' %}"></script>
+<script src="{% static 'js/notes_editor.js' %}"></script>

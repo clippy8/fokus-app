@@ -1851,6 +1851,110 @@ ul[class] > li {
     margin: 0 auto;
 }
 
+/* Workspace layout for Dokument / Projekt detail pages: details on the
+   left, notes take the remaining width and height. Stacks on narrow screens. */
+.workspace-main {
+    padding-inline: clamp(1rem, 2.5vw, 2.5rem);
+}
+
+.form-page--workspace {
+    max-width: 1800px;
+}
+
+.workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.form-page--workspace .form-card {
+    padding: 1.5rem;
+}
+
+.form-page--workspace .form-title-row {
+    margin-bottom: 1.25rem;
+}
+
+.form-page--workspace .form-grid {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+}
+
+.form-page--workspace .notes-panel-card {
+    margin: 0;
+}
+
+/* Favorit/Archiviert chips get their own row instead of wrapping in a cell. */
+.form-page--workspace .toggle-chip-field {
+    grid-column: 1 / -1;
+    padding-top: 0;
+}
+
+/* In the narrow details column, stack the danger zone text above its button. */
+.form-page--workspace .form-danger-zone {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+/* Two columns only when the page itself (not the viewport, which also
+   holds the app sidebar) is wide enough. */
+.form-page--workspace {
+    container: workspace / inline-size;
+}
+
+@container workspace (min-width: 1040px) {
+    .workspace {
+        grid-template-columns: minmax(340px, 440px) minmax(0, 1fr);
+        align-items: stretch;
+    }
+
+    /* Details stay in view while long notes scroll. */
+    .workspace-details {
+        position: sticky;
+        top: 1rem;
+        align-self: start;
+    }
+
+    .workspace-notes {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    /* Notes fill the screen height below the top bar and back link. */
+    .workspace-notes .notes-panel-card {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: calc(100dvh - 8.5rem);
+    }
+
+    .workspace-notes .notes-panel {
+        flex: 1;
+    }
+
+    .workspace-notes .notes-editor-pane,
+    .workspace-notes .notes-editor,
+    .workspace-notes .notes-editor form,
+    .workspace-notes .notes-cm-mount {
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* Editor fills the pane, so clicking anywhere below the text keeps writing. */
+    .workspace-notes .notes-editor,
+    .workspace-notes .notes-editor form,
+    .workspace-notes .notes-cm-mount,
+    .workspace-notes .notes-cm-mount .cm-editor {
+        flex: 1;
+    }
+
+    .workspace-notes .notes-empty-state {
+        margin: auto;
+    }
+}
+
 .form-back {
     display: inline-flex;
     align-items: center;
@@ -2562,6 +2666,7 @@ textarea {
 
 .form-actions button[type="submit"],
 .form-actions a[role="button"] {
+    margin: 0;
     width: auto;
     font-family: "Inter", sans-serif;
     font-size: 0.9rem;
@@ -3154,12 +3259,28 @@ button.card-save:focus-visible {
 }
 
 /* Notes panel: Obsidian-like markdown notes for Projekte & Dokumente */
+.notes-panel-card {
+    container: notes / inline-size;
+}
+
+.notes-panel-card .dash-card-header {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+}
+
 .notes-panel {
     display: grid;
-    grid-template-columns: 200px 1fr;
-    gap: 1.25rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
     align-items: start;
 }
+
+.notes-editor {
+    width: 100%;
+    max-width: 52rem;   /* readable line length on wide screens */
+    margin-inline: auto;
+}
+
 
 .notes-sidebar {
     display: flex;
@@ -3264,139 +3385,203 @@ button.card-save:focus-visible {
     color: var(--sb-danger);
 }
 
-.notes-live-preview {
-    font-family: "Inter", sans-serif;
-    font-size: 0.9rem;
-    line-height: 1.6;
+.notes-cm-mount {
+    min-height: 6rem;
     color: var(--ink-950);
-    min-height: 2.5rem;
-}
-
-.note-block {
     cursor: text;
-    padding: 0.15rem 0.5rem;
-    margin: 0 -0.5rem;
-    border-radius: 6px;
-    transition: background 0.1s ease;
 }
 
-.note-block:hover {
-    background: var(--sb-hover);
-}
-
-.note-block--editing {
-    cursor: auto;
+.notes-cm-mount .cm-editor {
     background: transparent;
+    color: inherit;
+    font-size: 0.92rem;
 }
 
-.note-block--new {
-    min-height: 1.6rem;
+.notes-cm-mount .cm-scroller {
+    font-family: "Inter", sans-serif;
 }
 
-.note-block-placeholder {
-    margin: 0;
+.notes-cm-mount .cm-cursor {
+    border-left-color: var(--ink-950);
+}
+
+.notes-cm-mount .cm-selectionBackground,
+.notes-cm-mount .cm-focused .cm-selectionBackground {
+    background: color-mix(in srgb, var(--ember-500) 22%, transparent) !important;
+}
+
+.notes-cm-mount .cm-placeholder {
     color: var(--pico-muted-color);
     font-style: italic;
 }
 
-.note-block-source {
-    display: block;
-    width: 100%;
-    resize: none;
-    overflow: hidden;
-    border: 1px solid var(--ember-500);
-    border-radius: 6px;
-    padding: 0.25rem 0.4rem;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.85rem;
-    line-height: 1.55;
-    background: var(--surface);
-    color: var(--ink-950);
-}
+.notes-cm-mount .cm-heading { font-weight: 700; line-height: 1.35; }
+.notes-cm-mount .cm-h1 { font-size: 1.45em; padding-top: 0.35em !important; }
+.notes-cm-mount .cm-h2 { font-size: 1.25em; padding-top: 0.3em !important; }
+.notes-cm-mount .cm-h3 { font-size: 1.1em; padding-top: 0.2em !important; }
+.notes-cm-mount .cm-h4,
+.notes-cm-mount .cm-h5,
+.notes-cm-mount .cm-h6 { font-size: 1em; }
 
-.note-block-source:focus {
-    outline: none;
-}
+.notes-cm-mount .cm-strong { font-weight: 700; }
+.notes-cm-mount .cm-em { font-style: italic; }
+.notes-cm-mount .cm-strike { text-decoration: line-through; }
 
-.note-block > :first-child {
-    margin-top: 0;
-}
-
-.note-block > :last-child {
-    margin-bottom: 0;
-}
-
-.notes-live-preview h1,
-.notes-live-preview h2,
-.notes-live-preview h3,
-.notes-live-preview h4,
-.notes-live-preview h5,
-.notes-live-preview h6 {
-    font-weight: 700;
-    line-height: 1.3;
-    margin: 0;
-}
-
-.notes-live-preview h1 { font-size: 1.3rem; }
-.notes-live-preview h2 { font-size: 1.15rem; }
-.notes-live-preview h3 { font-size: 1.04rem; }
-
-.notes-live-preview p { margin: 0; }
-
-.notes-live-preview ul,
-.notes-live-preview ol {
-    margin: 0;
-    padding-left: 1.4em;
-}
-
-.notes-live-preview blockquote {
-    margin: 0;
-    padding: 0.4rem 0.9rem;
-    border-left: 3px solid var(--ember-500);
+.notes-cm-mount .cm-formatting,
+.notes-cm-mount .cm-list-mark {
     color: var(--pico-muted-color);
-    background: var(--sb-hover);
-    border-radius: 0 8px 8px 0;
 }
 
-.notes-live-preview code {
+.notes-cm-mount .cm-inline-code {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.85em;
+    font-size: 0.88em;
     background: var(--sb-hover);
-    padding: 0.1em 0.35em;
+    padding: 0.1em 0.3em;
     border-radius: 5px;
 }
 
-.notes-live-preview pre {
-    margin: 0;
-    padding: 0.75rem 0.9rem;
+.notes-cm-mount .cm-codeblock {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85em;
     background: var(--sb-hover);
-    border-radius: 10px;
+    padding: 0 0.8rem !important;
+}
+
+.notes-cm-mount .cm-codeblock-first { border-radius: 8px 8px 0 0; padding-top: 0.3rem !important; }
+.notes-cm-mount .cm-codeblock-last { border-radius: 0 0 8px 8px; padding-bottom: 0.3rem !important; }
+.notes-cm-mount .cm-codeblock-fence { color: var(--pico-muted-color); font-size: 0.85em; }
+
+.notes-cm-mount .cm-quote {
+    border-left: 3px solid var(--ember-500);
+    padding-left: 0.8rem !important;
+    color: var(--pico-muted-color);
+    background: var(--sb-hover);
+}
+
+.notes-cm-mount .cm-bullet {
+    color: var(--pico-muted-color);
+    display: inline-block;
+    width: 1.1em;
+}
+
+.notes-cm-mount .cm-task-checkbox {
+    width: 0.95em;
+    height: 0.95em;
+    margin: 0 0.4em 0 0;
+    vertical-align: -0.1em;
+    cursor: pointer;
+}
+
+.notes-cm-mount .cm-task-done {
+    color: var(--pico-muted-color);
+    text-decoration: line-through;
+}
+
+.notes-cm-mount .cm-hr {
+    position: relative;
+}
+
+.notes-cm-mount .cm-hr::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    border-top: 1px solid var(--sb-border);
+}
+
+.notes-cm-mount .cm-link {
+    color: var(--ember-500);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+
+.notes-cm-mount .cm-math-source,
+.notes-cm-mount .cm-wikilink-source,
+.notes-cm-mount .cm-table-source {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.88em;
+}
+
+.notes-cm-mount .cm-math { cursor: text; }
+
+.notes-cm-mount .cm-math-display {
     overflow-x: auto;
+    overflow-y: hidden;
+    text-align: center;
+    padding: 0.2rem 0;
 }
 
-.notes-live-preview pre code {
-    background: none;
-    padding: 0;
+.notes-cm-mount .cm-math-display .katex-display { margin: 0; }
+
+.notes-cm-mount .cm-image {
+    max-width: 100%;
+    border-radius: 8px;
 }
 
-.notes-live-preview table {
+.notes-cm-mount .cm-table-wrap {
+    overflow-x: auto;
+    padding: 0.25rem 0;
+    cursor: text;
+}
+
+.notes-cm-mount .cm-table-wrap table {
     width: 100%;
     border-collapse: collapse;
     margin: 0;
     font-size: 0.86rem;
 }
 
-.notes-live-preview th,
-.notes-live-preview td {
+.notes-cm-mount .cm-table-wrap th,
+.notes-cm-mount .cm-table-wrap td {
     border: 1px solid var(--sb-border);
     padding: 0.4rem 0.6rem;
     text-align: left;
 }
 
-.notes-live-preview hr {
-    border: 0;
-    border-top: 1px solid var(--sb-border);
-    margin: 0.5em 0;
+/* Container-sized layout of the notes panel (after the base rules). */
+@container notes (min-width: 720px) {
+    .notes-panel {
+        grid-template-columns: 210px minmax(0, 1fr);
+        gap: 0;
+        align-items: stretch;
+    }
+
+    .notes-sidebar {
+        padding-right: 1.1rem;
+        border-right: 1px solid var(--sb-border);
+    }
+
+    .notes-sidebar-list {
+        max-height: none;
+    }
+
+    .notes-editor-pane {
+        padding-left: clamp(1.25rem, 4cqi, 3.5rem);
+        padding-right: clamp(0.25rem, 2cqi, 2rem);
+    }
+
+    .notes-editor-head .form-title-input {
+        font-size: 1.6rem;
+    }
+
+    .notes-cm-mount .cm-editor {
+        font-size: 1rem;
+    }
+}
+
+@container notes (max-width: 719.98px) {
+    .notes-panel {
+        grid-template-rows: auto 1fr;
+    }
+
+    .notes-sidebar-list {
+        flex-direction: row;
+        flex-wrap: wrap;
+        max-height: none;
+        overflow-y: visible;
+    }
 }
 
 .notes-save-status {
@@ -3410,6 +3595,10 @@ button.card-save:focus-visible {
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
+}
+
+.notes-save-pending {
+    color: var(--pico-muted-color);
 }
 
 .notes-save-error {
@@ -3434,18 +3623,6 @@ button.card-save:focus-visible {
     cursor: default;
 }
 
-@media (max-width: 860px) {
-    .notes-panel {
-        grid-template-columns: 1fr;
-    }
-
-    .notes-sidebar-list {
-        flex-direction: row;
-        flex-wrap: wrap;
-        max-height: none;
-        overflow-y: visible;
-    }
-}
 
 /* Dokumente: book/film suggestions from external databases */
 .media-lookup {
