@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}{{ name }} — Fokus App{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{{ name }}</h1>
+    <div class="page-header-actions">
+        <a href="{% url 'finanzen:list' %}" role="button" class="secondary"><i class="bi bi-arrow-left"></i> Einnahmen &amp; Ausgaben</a>
+        <a href="{% url 'finanzen:source-export' pk=selected.pk %}" role="button" class="secondary"><i class="bi bi-download"></i> CSV exportieren</a>
+    </div>
+</div>
+
+<div class="grid">
+    <article>
+        <h3>Ausgegeben</h3>
+        <p>{{ total_ausgaben|floatformat:"2g" }} €</p>
+    </article>
+    <article>
+        <h3>Erhalten</h3>
+        <p>{{ total_einnahmen|floatformat:"2g" }} €</p>
+    </article>
+    <article>
+        <h3>Buchungen</h3>
+        <p>{{ entries|length }}{% with first=entries|last %}{% if first %} seit {{ first.timestamp|date:"d.m.Y" }}{% endif %}{% endwith %}</p>
+    </article>
+</div>
+
+<div class="list-card">
+    <table class="list-table">
+        <thead>
+            <tr>
+                <th></th>
+                <th>Name</th>
+                <th>Zeit</th>
+                <th>Betrag</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for entry in entries %}
+            <tr>
+                <td><span class="list-row-icon"><i class="bi {% if entry.transaction_type == 'PayPal' %}bi-paypal{% elif entry.category == 'einnahmen' %}bi-graph-up-arrow{% else %}bi-cart{% endif %}"></i></span></td>
+                <td>
+                    <span class="list-row-title">{{ entry.name }}</span>
+                    <div class="list-row-sub finance-booking-text" title="{{ entry.booking_text }}">{{ entry.transaction_type }}{% if entry.booking_text and entry.booking_text != entry.name %} · {{ entry.booking_text }}{% endif %}{% if entry.original_currency %} · {{ entry.original_amount }} {{ entry.original_currency }}{% endif %}</div>
+                    <div class="list-row-sub">
+                        {% if entry.transfer %}
+                            {% include "finanzen/_paypal_transfer.html" with transfer=entry.transfer %}
+                        {% elif entry.transaction_type == "PayPal-Umbuchung" %}
+                            {% include "finanzen/_paypal_transfer.html" with transfer=entry %}
+                        {% elif entry.transaction_type == "PayPal" and entry.category != "einnahmen" %}
+                            Aus dem PayPal-Guthaben bezahlt
+                        {% endif %}
+                    </div>
+                </td>
+                <td>{% if entry.booking_date and entry.timestamp|date:"H:i" == "00:00" %}{{ entry.timestamp|date:"d.m.Y" }}{% else %}{{ entry.timestamp|date:"d.m.Y H:i" }}{% endif %}</td>
+                <td class="finance-amount {% if entry.category == 'einnahmen' %}depot-gain{% else %}depot-loss{% endif %}" style="font-weight: 600;">
+                    {% if entry.category == 'einnahmen' %}+{% else %}−{% endif %}{{ entry.amount }} €
+                </td>
+                <td class="list-row-actions">
+                    <a href="{% url 'finanzen:edit' pk=entry.pk %}">Bearbeiten</a>
+                    <form method="post" action="{% url 'finanzen:delete' pk=entry.pk %}">
+                        {% csrf_token %}
+                        <button type="submit">Löschen</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

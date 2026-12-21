@@ -5,7 +5,7 @@ from rest_framework.routers import DefaultRouter
 from apps.accounts.api_views import ProfileDetailAPIView
 from apps.dailydash.api_views import DayRoutineCheckViewSet, DayViewSet, RoutineItemViewSet
 from apps.dokumente.api_views import DokumentViewSet
-from apps.finanzen.api_views import FinanceEntryViewSet
+from apps.finanzen.api_views import DepotPositionViewSet, FinanceEntryViewSet
 from apps.fitness.api_views import (
     BodyMeasurementViewSet,
     ExerciseCategoryViewSet,
@@ -47,6 +47,7 @@ router.register("planned-sets", PlannedSetViewSet, basename="planned-set")
 router.register("body-measurements", BodyMeasurementViewSet, basename="body-measurement")
 router.register("food-log-entries", FoodLogEntryViewSet, basename="food-log-entry")
 router.register("finance-entries", FinanceEntryViewSet, basename="finance-entry")
+router.register("depot-positions", DepotPositionViewSet, basename="depot-position")
 router.register("dokumente", DokumentViewSet, basename="dokument")
 router.register("notes", NoteViewSet, basename="note")
 

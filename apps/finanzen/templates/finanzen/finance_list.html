@@ -1,11 +1,14 @@
 {% extends "base.html" %}
 
-{% block title %}Finanzen — Fokus App{% endblock %}
+{% block title %}Einnahmen &amp; Ausgaben — Fokus App{% endblock %}
 
 {% block content %}
 <div class="page-header">
-    <h1>Finanzen</h1>
+    <h1>Einnahmen &amp; Ausgaben</h1>
     <div class="page-header-actions">
+        <a href="{% url 'finanzen:paypal' %}" role="button" class="secondary"><i class="bi bi-paypal"></i> PayPal-Verlauf</a>
+        <a href="{% url 'finanzen:import' %}" role="button" class="secondary"><i class="bi bi-upload"></i> CSV importieren</a>
+        {% if category_groups %}<a href="{% url 'finanzen:export' %}" role="button" class="secondary"><i class="bi bi-download"></i> CSV exportieren</a>{% endif %}
         <a href="{% url 'finanzen:add' %}" role="button"><i class="bi bi-plus-lg"></i> Eintrag hinzufügen</a>
     </div>
 </div>
@@ -50,11 +53,15 @@
                     <tr>
                         <td><span class="list-row-icon"><i class="bi {{ group.icon }}"></i></span></td>
                         <td>
-                            <span class="list-row-title">{{ entry.name }}</span>
+                            <a class="list-row-title" href="{% url 'finanzen:source' pk=entry.pk %}" title="Alle Buchungen dieser Quelle">{{ entry.name }}</a>
+                            {% if entry.paypal_transfer %}{% with target=entry.paypal_transfer.payment|default:entry.paypal_transfer %}
+                            <div class="list-row-sub"><a href="{% url 'finanzen:paypal' %}#eintrag-{{ target.pk }}"><i class="bi bi-paypal"></i> {{ target.name }}</a></div>
+                            {% endwith %}{% endif %}
                             {% if entry.tag %}<div class="list-row-sub">{{ entry.tag }}</div>{% endif %}
+                            {% if entry.booking_text %}<div class="list-row-sub finance-booking-text" title="{{ entry.booking_text }}">{{ entry.transaction_type }}{% if entry.booking_text != entry.name %} · {{ entry.booking_text }}{% endif %}{% if entry.original_currency %} · {{ entry.original_amount }} {{ entry.original_currency }}{% endif %}</div>{% endif %}
                         </td>
-                        <td>{{ entry.timestamp|date:"d.m.Y H:i" }}</td>
-                        <td style="color: {% if group.value == 'einnahmen' %}#178a4c{% else %}#c2293f{% endif %}; font-weight: 600;">
+                        <td>{% if entry.booking_date and entry.timestamp|date:"H:i" == "00:00" %}{{ entry.timestamp|date:"d.m.Y" }}{% else %}{{ entry.timestamp|date:"d.m.Y H:i" }}{% endif %}</td>
+                        <td class="finance-amount" style="color: {% if group.value == 'einnahmen' %}#178a4c{% else %}#c2293f{% endif %}; font-weight: 600;">
                             {% if group.value == 'einnahmen' %}+{% else %}−{% endif %}{{ entry.amount }} €
                         </td>
                         <td class="list-row-actions">

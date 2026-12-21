@@ -1,0 +1,63 @@
+"""Exports entries as CSV, in the form a German Excel or LibreOffice opens by
+double-click: semicolons, decimal commas, and a BOM so umlauts are read right."""
+
+import csv
+import io
+
+from django.http import HttpResponse
+from django.utils import timezone
+from django.utils.text import slugify
+
+from .models import FinanceEntry
+
+# Deliberately not the column names of the bank's exports (see importer.py), so
+# this file can't be imported by mistake, which would duplicate everything.
+COLUMNS = [
+    "Datum", "Uhrzeit", "Quelle", "Name", "Kategorie", "Betrag (€)", "Tag", "Art", "Beschreibung",
+    "Gebucht am", "Ursprungsbetrag", "Ursprungswährung",
+]
+
+
+def _text(value):
+    """Spreadsheets run cells that start like this as formulas, and the names
+    and texts come from whoever sent the money."""
+    return f"'{value}" if value.startswith(("=", "+", "-", "@", "\t", "\r")) else value
+
+
+def _number(value):
+    return "" if value is None else str(value).replace(".", ",")
+
+
+def _row(entry, source):
+    moment = timezone.localtime(entry.timestamp)
+    # Banks often give only the day, which is stored as midnight.
+    has_time = not entry.booking_date or (moment.hour, moment.minute) != (0, 0)
+    amount = entry.amount if entry.category == FinanceEntry.EINNAHMEN else -entry.amount
+    return [
+        f"{moment:%d.%m.%Y}",
+        f"{moment:%H:%M}" if has_time else "",
+        _text(source),
+        _text(entry.name),
+        entry.get_category_display(),
+        _number(amount),
+        _text(entry.tag),
+        _text(entry.transaction_type),
+        _text(entry.booking_text),
+        f"{entry.booking_date:%d.%m.%Y}" if entry.booking_date else "",
+        _number(entry.original_amount),
+        entry.original_currency,
+    ]
+
+
+def csv_response(entries, sources, title):
+    """`sources` maps the entries' pks to the names of their sources."""
+    buffer = io.StringIO(newline="")
+    writer = csv.writer(buffer, delimiter=";")
+    writer.writerow(COLUMNS)
+    writer.writerows(_row(entry, sources[entry.pk]) for entry in entries)
+    filename = f"{slugify(title) or 'quelle'}-{timezone.localdate():%Y-%m-%d}.csv"
+    return HttpResponse(
+        buffer.getvalue().encode("utf-8-sig"),
+        content_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Umsätze importieren — Fokus App{% endblock %}
+
+{% block content %}
+<h1>Umsätze importieren</h1>
+<p>Lade den CSV-Export deines Girokontos, deiner Kreditkarte oder von PayPal hoch. Bereits importierte Umsätze werden übersprungen, die Zeiträume dürfen sich also überschneiden.</p>
+<p>Die Reihenfolge ist egal. PayPal erscheint getrennt vom Konto im PayPal-Verlauf, damit nichts doppelt zählt.</p>
+<form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="depot-field">
+        {{ form.file.label_tag }}
+        {{ form.file }}
+        {% if form.file.errors %}<p class="depot-field-error" role="alert">{{ form.file.errors|join:" " }}</p>{% endif %}
+        <small id="{{ form.file.auto_id }}_helptext">{{ form.file.help_text }}</small>
+    </div>
+    <button type="submit">Importieren</button>
+    <a href="{% url 'finanzen:list' %}" role="button" class="secondary">Abbrechen</a>
+</form>
+{% endblock %}

@@ -3720,3 +3720,102 @@ button.card-save:focus-visible {
         font-size: 16px;
     }
 }
+
+/* Depot */
+.depot-gain { color: #178a4c; }
+.depot-loss { color: #c2293f; }
+:root[data-theme="dark"] .depot-gain { color: #4ade80; }
+:root[data-theme="dark"] .depot-loss { color: #f87171; }
+
+.depot-pct {
+    font-size: 0.8rem;
+}
+
+.depot-notice {
+    font-size: 0.9rem;
+    color: var(--pico-muted-color, #6b7280);
+}
+
+.depot-card {
+    overflow-x: auto;
+}
+
+.depot-table th:not(:first-child):not(:last-child),
+.depot-table td:not(:first-child):not(:last-child) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.depot-field {
+    margin-bottom: 1.25rem;
+}
+
+.depot-field input {
+    margin-bottom: 0.35rem;
+}
+
+.depot-field-error {
+    margin: 0 0 0.35rem;
+    color: var(--pico-del-color, #c2293f);
+}
+
+.depot-suggestion-list {
+    list-style: none;
+    margin: 0 0 0.35rem;
+    padding: 0;
+    border: 1px solid var(--sb-border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--surface);
+}
+
+.depot-suggestion-list li {
+    list-style: none;
+    margin: 0;
+}
+
+.depot-suggestion-list li + li {
+    border-top: 1px solid var(--sb-border);
+}
+
+.depot-suggestion-list button.depot-suggestion {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 0.5rem 0.9rem;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--ink-950);
+    text-align: left;
+}
+
+.depot-suggestion-list button.depot-suggestion:hover,
+.depot-suggestion-list button.depot-suggestion:focus-visible,
+.depot-suggestion-list button.depot-suggestion.is-selected {
+    background: var(--sb-hover);
+}
+
+.depot-suggestion .media-lookup-title,
+.depot-suggestion .media-lookup-sub {
+    display: block;
+}
+
+.depot-table th,
+.depot-table td {
+    padding-left: 0.7rem;
+    padding-right: 0.7rem;
+}
+
+/* Bank booking texts are long: one line in the list, full text on hover and when editing. */
+.finance-booking-text {
+    max-width: min(32rem, 28vw);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.finance-amount {
+    white-space: nowrap;
+}

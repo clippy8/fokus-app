@@ -26,7 +26,8 @@ class StaticFilesStorageTests(TestCase):
             with override_settings(STORAGES=PROD_STORAGES, STATIC_ROOT=static_root):
                 call_command("collectstatic", interactive=False, verbosity=0)
                 for url in ["/", "/dokumente/", "/dokumente/add/?type=buch", "/goals/", "/habits/",
-                            "/reviews/", "/fitness/", "/finanzen/"]:
+                            "/reviews/", "/fitness/", "/finanzen/",
+                            "/finanzen/depot/", "/finanzen/import/", "/finanzen/paypal/"]:
                     response = self.client.get(url, follow=True)
                     self.assertEqual(response.status_code, 200, url)
                     self.assertRegex(

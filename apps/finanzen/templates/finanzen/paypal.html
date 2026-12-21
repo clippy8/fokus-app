@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}PayPal-Verlauf — Fokus App{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>PayPal-Verlauf</h1>
+    <div class="page-header-actions">
+        <a href="{% url 'finanzen:list' %}" role="button" class="secondary"><i class="bi bi-arrow-left"></i> Konto</a>
+        <a href="{% url 'finanzen:import' %}" role="button" class="secondary"><i class="bi bi-upload"></i> CSV importieren</a>
+    </div>
+</div>
+
+<div class="grid">
+    <article>
+        <h3>Erhalten</h3>
+        <p>{{ total_einnahmen|floatformat:"2g" }} €</p>
+    </article>
+    <article>
+        <h3>Bezahlt</h3>
+        <p>{{ total_ausgaben|floatformat:"2g" }} €</p>
+    </article>
+    <article>
+        <h3>Vom Konto eingezogen</h3>
+        <p>{{ from_bank|floatformat:"2g" }} €</p>
+    </article>
+    <article>
+        <h3>Änderung des Guthabens</h3>
+        <p>{{ balance_change|floatformat:"2g" }} €</p>
+    </article>
+</div>
+<p><small>Diese Beträge zählen nicht zu den Einnahmen und Ausgaben des Kontos. Dort steht nur, was PayPal eingezogen oder ausgezahlt hat.</small></p>
+
+<div class="list-card">
+    {% if entries %}
+    <table class="list-table">
+        <thead>
+            <tr>
+                <th></th>
+                <th>Name</th>
+                <th>Zeit</th>
+                <th>Betrag</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for entry in entries %}
+            <tr id="eintrag-{{ entry.pk }}">
+                <td><span class="list-row-icon"><i class="bi bi-paypal"></i></span></td>
+                <td>
+                    <a class="list-row-title" href="{% url 'finanzen:source' pk=entry.pk %}" title="Alle Buchungen dieser Quelle">{{ entry.name }}</a>
+                    <div class="list-row-sub finance-booking-text" title="{{ entry.booking_text }}">{{ entry.booking_text }}{% if entry.original_currency %} · {{ entry.original_amount }} {{ entry.original_currency }}{% endif %}</div>
+                    <div class="list-row-sub">
+                        {% if entry.transfer %}
+                            {% include "finanzen/_paypal_transfer.html" with transfer=entry.transfer %}
+                        {% elif entry.transaction_type == "PayPal-Umbuchung" %}
+                            {% include "finanzen/_paypal_transfer.html" with transfer=entry %}
+                        {% elif entry.category != "einnahmen" %}
+                            Aus dem PayPal-Guthaben bezahlt
+                        {% endif %}
+                    </div>
+                </td>
+                <td>{{ entry.timestamp|date:"d.m.Y H:i" }}</td>
+                <td class="finance-amount {% if entry.category == 'einnahmen' %}depot-gain{% else %}depot-loss{% endif %}" style="font-weight: 600;">
+                    {% if entry.category == 'einnahmen' %}+{% else %}−{% endif %}{{ entry.amount }} €
+                </td>
+                <td class="list-row-actions">
+                    <a href="{% url 'finanzen:edit' pk=entry.pk %}">Bearbeiten</a>
+                    <form method="post" action="{% url 'finanzen:delete' pk=entry.pk %}">
+                        {% csrf_token %}
+                        <button type="submit">Löschen</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="list-empty">Noch keine PayPal-Umsätze. Lade den CSV-Bericht von PayPal unter „CSV importieren“ hoch.</p>
+    {% endif %}
+</div>
+{% endblock %}

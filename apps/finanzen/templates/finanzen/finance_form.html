@@ -4,6 +4,14 @@
 
 {% block content %}
 <h1>{% if entry %}Eintrag bearbeiten{% else %}Eintrag hinzufügen{% endif %}</h1>
+{% if entry.booking_date %}
+<p>
+    <small>
+        {{ entry.transaction_type }} · Buchungstag {{ entry.booking_date|date:"d.m.Y" }}{% if entry.value_date %} · Wertstellung {{ entry.value_date|date:"d.m.Y" }}{% endif %}{% if entry.original_currency %} · Ursprünglich {{ entry.original_amount }} {{ entry.original_currency }}{% endif %}<br>
+        {{ entry.booking_text }}
+    </small>
+</p>
+{% endif %}
 {% if form.non_field_errors %}
     <p style="color: var(--pico-del-color);">{{ form.non_field_errors|join:", " }}</p>
 {% endif %}
@@ -11,6 +19,6 @@
     {% csrf_token %}
     {{ form.as_p }}
     <button type="submit">Speichern</button>
-    <a href="{% url 'finanzen:list' %}" role="button" class="secondary">Abbrechen</a>
+    <a href="{% url back_url|default:'finanzen:list' %}" role="button" class="secondary">Abbrechen</a>
 </form>
 {% endblock %}

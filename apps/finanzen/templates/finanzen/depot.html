@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Depot — Fokus App{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Depot</h1>
+    <div class="page-header-actions">
+        <a href="{% url 'finanzen:depot-add' %}" role="button"><i class="bi bi-plus-lg"></i> Wertpapier hinzufügen</a>
+    </div>
+</div>
+
+<div {% if positions %}hx-get="{% url 'finanzen:depot-prices' %}" hx-trigger="load, every 60s [document.visibilityState === 'visible']"{% endif %}>
+    {% include "finanzen/_depot_overview.html" %}
+</div>
+{% endblock %}

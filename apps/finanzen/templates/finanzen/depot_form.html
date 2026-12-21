@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}{% if position %}Position bearbeiten{% else %}Wertpapier hinzufügen{% endif %} — Fokus App{% endblock %}
+
+{% block content %}
+<h1>{% if position %}Position bearbeiten{% else %}Wertpapier hinzufügen{% endif %}</h1>
+{% if position %}<p>{{ position.name }} · {{ position.wkn }}</p>{% endif %}
+{% if form.non_field_errors %}
+    <p style="color: var(--pico-del-color);">{{ form.non_field_errors|join:", " }}</p>
+{% endif %}
+<form method="post">
+    {% csrf_token %}
+    {% for field in form %}
+    <div class="depot-field">
+        {{ field.label_tag }}
+        {{ field }}
+        {% if field.name == "security" %}<div id="depot-suggestions" aria-live="polite"></div>{% endif %}
+        {% if field.errors %}<p class="depot-field-error">{{ field.errors|join:" " }}</p>{% endif %}
+        {% if field.help_text %}<small id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% endif %}
+    </div>
+    {% endfor %}
+    <button type="submit">Speichern</button>
+    <a href="{% url 'finanzen:depot' %}" role="button" class="secondary">Abbrechen</a>
+</form>
+{% if not position %}
+<script>
+// Picking a suggestion puts its WKN into the field, which identifies it exactly.
+document.getElementById('depot-suggestions').addEventListener('click', function (event) {
+    var button = event.target.closest('.depot-suggestion');
+    if (!button) return;
+    var input = document.getElementById('id_security');
+    htmx.trigger(input, 'htmx:abort');
+    input.value = button.dataset.wkn;
+    button.classList.add('is-selected');
+    this.querySelectorAll('li').forEach(function (li) {
+        if (!li.contains(button)) li.remove();
+    });
+    document.getElementById('id_quantity').focus();
+});
+</script>
+{% endif %}
+{% endblock %}

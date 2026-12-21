@@ -1,0 +1,1 @@
+{{ transfer.amount }} € {% if transfer.category == "einnahmen" %}vom Konto eingezogen{% else %}aufs Konto ausgezahlt{% endif %}{% if transfer.bank_entry %}, gebucht am {{ transfer.bank_entry.booking_date|date:"d.m.Y" }}{% else %} (Kontobuchung nicht vorhanden){% endif %}
