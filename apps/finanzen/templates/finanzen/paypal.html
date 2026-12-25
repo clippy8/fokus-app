@@ -1,0 +1,45 @@
+{% extends "finanzen/_base.html" %}
+
+{% block title %}PayPal-Verlauf — Fokus App{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>PayPal-Verlauf</h1>
+    <div class="page-header-actions">
+        <a href="{% url 'finanzen:list' %}" role="button"><i class="bi bi-arrow-left"></i> Übersicht</a>
+        <a href="{% url 'finanzen:import' %}" role="button"><i class="bi bi-upload"></i> CSV importieren</a>
+        {% if entries %}<a href="{% url 'finanzen:export' %}?konto=paypal" role="button"><i class="bi bi-download"></i> CSV exportieren</a>{% endif %}
+    </div>
+</div>
+
+<dl class="finance-stats">
+    <div>
+        <dt>Erhalten</dt>
+        <dd class="{% if total_einnahmen > 0 %}depot-gain{% endif %}">{{ total_einnahmen|floatformat:"2g" }} €</dd>
+    </div>
+    <div>
+        <dt>Bezahlt</dt>
+        <dd>{{ total_ausgaben|floatformat:"2g" }} €</dd>
+    </div>
+    <div>
+        <dt>Vom Konto eingezogen</dt>
+        <dd>{{ from_bank|floatformat:"2g" }} €</dd>
+    </div>
+    <div>
+        <dt>Änderung des Guthabens</dt>
+        <dd>{{ balance_change|floatformat:"2g" }} €</dd>
+    </div>
+</dl>
+<p class="finance-note"><i class="bi bi-info-circle"></i> <span>Diese Beträge zählen nicht zu den Einnahmen und Ausgaben des Kontos. Dort steht nur, was PayPal eingezogen oder ausgezahlt hat.</span></p>
+
+{% if entries %}
+<div class="list-card" style="--accent: #2563eb;">
+    {% include "finanzen/_entry_table.html" with icon="bi-paypal" %}
+</div>
+{% else %}
+<div class="list-card finance-empty">
+    <i class="bi bi-paypal"></i>
+    <p>Noch keine PayPal-Umsätze. Lade den CSV-Bericht von PayPal unter „CSV importieren“ hoch.</p>
+</div>
+{% endif %}
+{% endblock %}

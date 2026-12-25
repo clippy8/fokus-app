@@ -3720,3 +3720,992 @@ button.card-save:focus-visible {
         font-size: 16px;
     }
 }
+
+/* Finanzen */
+.finance-main {
+    padding-inline: clamp(0.75rem, 2vw, 1.5rem);
+}
+
+/* Django messages, e.g. the result of an import. */
+.finance-main > article {
+    margin: 1.25rem 0 0;
+    padding: 0.75rem 1.1rem;
+    font-family: "Inter", sans-serif;
+    font-size: 0.88rem;
+    color: var(--ink-950);
+    background: color-mix(in srgb, #178a4c 9%, var(--surface));
+    border: 1px solid color-mix(in srgb, #178a4c 28%, var(--surface));
+    border-radius: 12px;
+    box-shadow: none;
+}
+
+.finance-main .form-page {
+    padding-block: 1.5rem;
+}
+
+.depot-gain { color: #178a4c; }
+.depot-loss { color: #c2293f; }
+:root[data-theme="dark"] .depot-gain { color: #4ade80; }
+:root[data-theme="dark"] .depot-loss { color: #f87171; }
+
+/* Key figures: one panel, divided by hairlines. The lines are the grid's gaps,
+   so they are right however the cells wrap. */
+.finance-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 1px;
+    margin: 0 0 1.5rem;
+    overflow: hidden;
+    font-family: "Inter", sans-serif;
+    background: var(--sb-border);
+    border: 1px solid var(--sb-border);
+    border-radius: 14px;
+}
+
+.finance-stats > div {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 1rem 1.2rem;
+    background: var(--surface);
+}
+
+.finance-stats dt {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--pico-muted-color);
+}
+
+.finance-stats dd {
+    margin: 0.2rem 0 0;
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+}
+
+.finance-stats dd:not(.depot-gain, .depot-loss) {
+    color: var(--ink-950);
+}
+
+.finance-stats dd small {
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    white-space: nowrap;
+}
+
+.finance-stats dd.finance-stat-note {
+    font-size: 0.75rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--pico-muted-color);
+}
+
+/* Account page: the account's card beside its key figures. */
+.finance-account.has-balance {
+    display: grid;
+    grid-template-columns: 21rem minmax(0, 1fr);
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.finance-account.has-balance .finance-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+}
+
+/* An odd last figure takes the whole row. */
+.finance-account.has-balance .finance-stats > div:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+}
+
+.bank-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1rem;
+    aspect-ratio: 1.586;  /* ISO 7810, a real card's format */
+    padding: 1.25rem 1.4rem;
+    overflow: hidden;
+    font-family: "Inter", sans-serif;
+    color: #fff;
+    border-radius: 16px;
+}
+
+.bank-card--visa {
+    background: radial-gradient(120% 140% at 100% 0%, #6d4bd1 0%, #35276f 45%, #141a33 100%);
+}
+
+.bank-card--giro {
+    background: radial-gradient(120% 140% at 100% 0%, #1c8a55 0%, #11573f 45%, #0c2a2a 100%);
+}
+
+.bank-card--bar {
+    background: radial-gradient(120% 140% at 100% 0%, #b4620f 0%, #6b3c14 45%, #2b1c15 100%);
+}
+
+.bank-card-top,
+.bank-card-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.bank-card-name {
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.bank-card-top .bi {
+    font-size: 1.4rem;
+    opacity: 0.85;
+}
+
+.bank-card-chip {
+    width: 2.3rem;
+    height: 1.7rem;
+    border-radius: 6px;
+    background:
+        linear-gradient(#0003, #0003) 50% 50% / 100% 1px no-repeat,
+        linear-gradient(#0003, #0003) 33% 50% / 1px 100% no-repeat,
+        linear-gradient(#0003, #0003) 67% 50% / 1px 100% no-repeat,
+        linear-gradient(135deg, #f0d9a4, #c9a45c);
+}
+
+.bank-card-label {
+    display: block;
+    font-size: 0.78rem;
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.bank-card-balance {
+    display: block;
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+}
+
+.bank-card-bottom {
+    flex-wrap: wrap;
+    gap: 0.2rem 0.75rem;
+    font-size: 0.78rem;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.bank-card-number,
+.finance-number {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.bank-card-date {
+    margin: 0.5rem 0 0;
+    font-family: "Inter", sans-serif;
+    font-size: 0.78rem;
+    color: var(--pico-muted-color);
+}
+
+.bank-card-date + .bank-card {
+    margin-top: 1rem;
+}
+
+/* Overview */
+.finance-total {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 1.5rem;
+    font-family: "Inter", sans-serif;
+}
+
+.finance-total-label {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--pico-muted-color);
+}
+
+.finance-total-value {
+    font-size: 2.4rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+    color: var(--ink-950);
+    font-variant-numeric: tabular-nums;
+}
+
+.finance-main .list-card {
+    margin-bottom: 1rem;
+}
+
+.finance-main .list-table {
+    margin-bottom: 0;
+}
+
+.finance-main .list-group-header {
+    margin: 0;
+}
+
+.finance-main .list-group-header:focus:not(:focus-visible) {
+    box-shadow: none;
+}
+
+.finance-section .list-group-header {
+    padding-block: 0.9rem;
+}
+
+.finance-section-name {
+    min-width: 0;
+}
+
+.finance-section-name .list-row-sub {
+    display: block;
+    margin-top: 0.15rem;
+}
+
+.finance-section-balance {
+    margin-left: auto;
+    text-align: right;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--ink-950);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.finance-section-balance .list-row-sub {
+    display: block;
+    margin-top: 0.15rem;
+    font-weight: 400;
+}
+
+.finance-section-balance ~ .list-group-chevron {
+    margin-left: 0.4rem;
+}
+
+.finance-section-totals {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem 1.5rem;
+    padding: 0.8rem 1.1rem;
+    font-size: 0.85rem;
+    color: var(--pico-muted-color);
+    border-bottom: 1px solid var(--sb-border);
+}
+
+.finance-section-totals strong {
+    color: var(--ink-950);
+    font-variant-numeric: tabular-nums;
+}
+
+/* A link can't be inside the header button, so it lies on top of its right end. */
+.finance-section-header {
+    position: relative;
+}
+
+.finance-section .list-group-header {
+    padding-right: 3.6rem;
+}
+
+.finance-section-link {
+    position: absolute;
+    top: 50%;
+    right: 0.9rem;
+    transform: translateY(-50%);
+}
+
+/* Entry lists. Fixed columns line up across the tables of a page. */
+.finance-table {
+    table-layout: fixed;
+}
+
+/* Pico gives cells the page's background, which differs from the card's in dark mode. */
+.finance-table th,
+.finance-table td {
+    background: transparent;
+}
+
+.finance-table .finance-col-icon { width: 4.2rem; padding-right: 0; }
+.finance-table .finance-col-date { width: 7.5rem; white-space: nowrap; }
+.finance-table .finance-col-amount { width: 9rem; text-align: right; }
+.finance-table .finance-col-actions { width: 6.2rem; }
+
+.finance-table .finance-col-date {
+    font-variant-numeric: tabular-nums;
+}
+
+.finance-table tbody .finance-month,
+.finance-table tbody .finance-month:hover {
+    background: var(--sb-bg);
+}
+
+.finance-table .finance-month th {
+    padding-block: 0.4rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--pico-muted-color);
+    background: transparent;
+}
+
+/* Reached through a link to one entry. */
+.finance-table tbody tr:target {
+    background: color-mix(in srgb, var(--ember-500) 14%, var(--surface));
+}
+
+.finance-table tbody tr {
+    scroll-margin-top: 5rem;
+}
+
+.finance-entry-name {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.finance-entry-name .list-row-title,
+.finance-booking-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.finance-amount {
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--ink-950);
+    font-variant-numeric: tabular-nums;
+}
+
+.finance-amount.is-income { color: #178a4c; }
+:root[data-theme="dark"] .finance-amount.is-income { color: #4ade80; }
+
+.finance-table .finance-date-below {
+    display: none;
+}
+
+.finance-paypal-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    max-width: 100%;
+    margin-top: 0.25rem;
+    padding: 0.1rem 0.55rem;
+    overflow: hidden;
+    font-size: 0.76rem;
+    font-weight: 500;
+    white-space: nowrap;
+    text-decoration: none;
+    color: #2156c9;
+    background: color-mix(in srgb, #2156c9 9%, var(--surface));
+    border-radius: 999px;
+}
+
+.finance-paypal-link:hover {
+    color: #2156c9;
+    background: color-mix(in srgb, #2156c9 16%, var(--surface));
+}
+
+:root[data-theme="dark"] .finance-paypal-link { color: #8fb1f5; }
+
+.finance-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    color: var(--pico-muted-color);
+}
+
+.finance-empty .bi {
+    font-size: 1.8rem;
+}
+
+.finance-empty p {
+    max-width: 30rem;
+    margin: 0.6rem 0 0;
+    font-size: 0.9rem;
+    color: inherit;
+}
+
+.finance-note {
+    display: flex;
+    gap: 0.5rem;
+    margin: 0 0 1.25rem;
+    font-family: "Inter", sans-serif;
+    font-size: 0.82rem;
+    color: var(--pico-muted-color);
+}
+
+.finance-note.is-warning,
+.finance-note.is-error {
+    padding: 0.65rem 0.9rem;
+    color: var(--ink-950);
+    border-radius: 10px;
+}
+
+.finance-note.is-warning {
+    background: color-mix(in srgb, var(--ember-500) 14%, var(--surface));
+}
+
+.finance-note.is-error {
+    background: var(--sb-danger-bg);
+    border: 1px solid var(--sb-danger-border);
+}
+
+/* Depot */
+.depot-pct {
+    font-size: 0.8rem;
+}
+
+.finance-main .depot-card {
+    overflow-x: auto;
+}
+
+.depot-table th,
+.depot-table td {
+    padding-left: 0.7rem;
+    padding-right: 0.7rem;
+}
+
+.depot-table th:first-child,
+.depot-table td:first-child {
+    padding-left: 1.1rem;
+}
+
+.depot-table th:not(:first-child):not(:last-child),
+.depot-table td:not(:first-child):not(:last-child) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.depot-table .pill {
+    padding: 0.05rem 0.5rem;
+    font-size: 0.72rem;
+}
+
+.depot-missing {
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.depot-notice {
+    margin: 0.4rem 0 0;
+    font-size: 0.82rem;
+    color: var(--pico-muted-color);
+}
+
+.depot-suggestion-list {
+    margin: 0.4rem 0 0;
+    padding: 0.4rem;
+    background: var(--surface);
+    border: 1px solid var(--sb-border);
+    border-radius: 12px;
+}
+
+.depot-suggestion-list li {
+    margin: 0;
+}
+
+.depot-suggestion-list button.depot-suggestion {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 0.5rem 0.7rem;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--ink-950);
+    text-align: left;
+}
+
+.depot-suggestion-list button.depot-suggestion:hover,
+.depot-suggestion-list button.depot-suggestion:focus-visible,
+.depot-suggestion-list button.depot-suggestion.is-selected {
+    background: var(--sb-hover);
+}
+
+.depot-suggestion .media-lookup-title,
+.depot-suggestion .media-lookup-sub {
+    display: block;
+}
+
+.depot-suggestion .media-lookup-sub {
+    margin-top: 0.2rem;
+}
+
+/* Finance forms, on top of the shared .form-page layout */
+.finance-form h1 {
+    margin: 0;
+    font-family: "Inter", sans-serif;
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--ink-950);
+}
+
+.finance-form h2 {
+    margin: 0 0 0.9rem;
+    font-family: "Inter", sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--ink-950);
+}
+
+.finance-form .form-title-row p {
+    margin: 0.15rem 0 0;
+    font-size: 0.88rem;
+    color: var(--pico-muted-color);
+}
+
+.finance-form input.form-title-input.form-title-input {
+    height: auto;
+    margin: 0;
+    padding: 0.2rem 0;
+    font-size: 1.35rem;
+}
+
+.finance-form .form-field input,
+.finance-form .form-field select {
+    margin-bottom: 0;
+}
+
+/* .form-field select sets a plain background, which removes Pico's arrow. */
+.finance-form .form-field select {
+    padding-right: 2.4rem;
+    background-image: var(--pico-icon-chevron);
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1rem auto;
+}
+
+.finance-form small {
+    display: block;
+    margin-top: 0.4rem;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: var(--pico-muted-color);
+}
+
+.finance-form form + .form-section {
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--sb-border);
+}
+
+.finance-form .form-field input[type="datetime-local"] {
+    height: 40px;
+    padding: 0 0.75rem;
+    font-family: "Inter", sans-serif;
+    color: var(--ink-950);
+    background-color: var(--surface);
+    border: 1px solid var(--sb-border);
+    border-radius: 10px;
+}
+
+.finance-form .form-field input[type="datetime-local"]:focus {
+    border-color: var(--ember-500);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ember-500) 18%, transparent);
+}
+
+/* One solid pill for the action itself, a quiet one for leaving the form. */
+.finance-form .form-actions {
+    gap: 0.4rem;
+}
+
+.finance-form .form-actions button[type="submit"],
+.finance-form .form-actions a[role="button"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 42px;
+    padding: 0 1.25rem;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    border: 0;
+    border-radius: 999px;
+    box-shadow: none;
+    transition: background 0.12s ease, color 0.12s ease;
+}
+
+.finance-form .form-actions button[type="submit"] {
+    color: var(--surface);
+    background: var(--ink-950);
+}
+
+.finance-form .form-actions button[type="submit"]:hover {
+    background: color-mix(in srgb, var(--ink-950) 84%, var(--surface));
+}
+
+.finance-form .form-actions a[role="button"] {
+    color: var(--pico-muted-color);
+    background: transparent;
+}
+
+.finance-form .form-actions a[role="button"]:hover {
+    color: var(--ink-950);
+    background: var(--sb-hover);
+}
+
+.finance-form .form-actions button[type="submit"]:focus-visible,
+.finance-form .form-actions a[role="button"]:focus-visible {
+    outline: 2px solid var(--ember-500);
+    outline-offset: 2px;
+}
+
+.finance-category {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.finance-category legend {
+    margin-bottom: 0.35rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--pico-muted-color);
+}
+
+.finance-category .segmented-control {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+}
+
+.finance-category .segmented-option {
+    flex: 1;
+}
+
+.finance-category .segmented-option label {
+    justify-content: center;
+    width: 100%;
+    margin: 0;
+    font-size: 0.88rem;
+}
+
+.finance-category .is-fixkosten { --accent: #6b7280; }
+.finance-category .is-ausgaben { --accent: #c2293f; }
+.finance-category .is-einnahmen { --accent: #178a4c; }
+
+.finance-category .segmented-option input[type="radio"]:checked + label {
+    color: color-mix(in srgb, var(--accent) 75%, var(--ink-950));
+    background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+    border-color: var(--accent);
+}
+
+.finance-money {
+    position: relative;
+}
+
+.finance-form .finance-money input {
+    padding-right: 2.2rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.finance-money span {
+    position: absolute;
+    top: 0;
+    right: 0.9rem;
+    line-height: 40px;
+    font-size: 15px;
+    color: var(--pico-muted-color);
+    pointer-events: none;
+}
+
+.finance-booking {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    gap: 0.9rem 1.25rem;
+    margin: 0;
+    font-size: 0.88rem;
+}
+
+.finance-booking .is-wide {
+    grid-column: 1 / -1;
+}
+
+.finance-booking dt {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--pico-muted-color);
+}
+
+.finance-booking dd {
+    margin: 0.1rem 0 0;
+    color: var(--ink-950);
+    overflow-wrap: anywhere;
+}
+
+.finance-dropzone {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1.25rem;
+    text-align: center;
+    background: var(--sb-bg);
+    border: 2px dashed color-mix(in srgb, var(--pico-muted-color) 45%, var(--surface));
+    border-radius: 14px;
+    transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.finance-dropzone .bi {
+    font-size: 1.9rem;
+    line-height: 1;
+    color: var(--pico-muted-color);
+}
+
+.finance-dropzone label {
+    margin: 0.7rem 0 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--ink-950);
+}
+
+.finance-dropzone small {
+    margin-top: 0.15rem;
+}
+
+/* Covers the zone, which makes all of it clickable and a drop target. */
+.finance-dropzone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.finance-dropzone:hover,
+.finance-dropzone:focus-within,
+.finance-dropzone.is-dragover {
+    background: color-mix(in srgb, var(--ember-500) 8%, var(--surface));
+    border-color: var(--ember-500);
+}
+
+.finance-files {
+    margin: 0.75rem 0 0;
+    padding: 0;
+}
+
+.finance-files:empty {
+    display: none;
+}
+
+.finance-files li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0.45rem 0.25rem;
+    font-size: 0.88rem;
+    color: var(--ink-950);
+}
+
+.finance-files li + li {
+    border-top: 1px solid var(--sb-border);
+}
+
+.finance-files span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.finance-files small {
+    flex-shrink: 0;
+    margin: 0 0 0 auto;
+}
+
+.finance-files + .finance-note {
+    margin: 1rem 0 0;
+}
+
+.finance-formats {
+    margin: 0 0 1.25rem;
+    padding: 0;
+}
+
+.finance-formats li {
+    display: flex;
+    gap: 0.8rem;
+    margin: 0 0 0.9rem;
+}
+
+.finance-formats strong,
+.finance-formats div > span {
+    display: block;
+    font-size: 0.88rem;
+    line-height: 1.45;
+}
+
+.finance-formats strong {
+    font-weight: 600;
+    color: var(--ink-950);
+}
+
+.finance-formats div > span {
+    font-size: 0.82rem;
+    color: var(--pico-muted-color);
+}
+
+.finance-form .form-section > .finance-note:last-child {
+    margin-bottom: 0;
+}
+
+.finance-main .finance-periods {
+    display: flex;
+    width: auto;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+}
+
+/* :nth-child(n) outranks Pico's joined-up buttons in role="group". */
+.finance-main .finance-periods button:nth-child(n) {
+    flex: none;
+    width: auto;
+    margin: 0;
+    padding: 0.4rem 0.85rem;
+    font-family: "Inter", sans-serif;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--pico-muted-color);
+    background: var(--surface);
+    border: 1px solid var(--sb-border);
+    border-radius: 999px;
+}
+
+.finance-main .finance-periods button:nth-child(n):hover {
+    color: var(--ink-950);
+    background: var(--sb-hover);
+}
+
+.finance-main .finance-periods button[aria-pressed="true"]:nth-child(n) {
+    color: var(--ink-950);
+    background: color-mix(in srgb, var(--ember-500) 14%, var(--surface));
+    border-color: var(--ember-500);
+}
+
+@media (max-width: 1100px) {
+    .finance-account.has-balance {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .bank-card {
+        max-width: 21rem;
+    }
+}
+
+@media (max-width: 768px) {
+    /* Rows become flex lines: the date moves below the amount, and the icon
+       makes room for the name. */
+    .finance-table .finance-col-icon,
+    .finance-table .finance-col-date,
+    .finance-table thead {
+        display: none;
+    }
+
+    .finance-main .list-card .finance-table,
+    .finance-table tbody {
+        display: block;
+    }
+
+    .finance-table tbody tr {
+        display: flex;
+        align-items: center;
+    }
+
+    .finance-table tbody th,
+    .finance-table tbody td {
+        flex: 1;
+        min-width: 0;
+        padding-inline: 0.8rem;
+        border: 0;
+    }
+
+    .finance-table tbody .finance-col-amount {
+        flex: none;
+        width: auto;
+        padding-inline: 0;
+    }
+
+    .finance-table tbody .finance-col-actions {
+        flex: none;
+        width: auto;
+        padding-inline: 0.4rem;
+    }
+
+    .finance-table .finance-date-below {
+        display: block;
+    }
+
+    /* The balance goes below the account's name. */
+    .finance-section .list-group-header {
+        flex-wrap: wrap;
+    }
+
+    .finance-section-name {
+        flex: 1 1 calc(100% - 4rem);
+    }
+
+    .finance-section .finance-section-balance {
+        flex: 1;
+        margin-left: calc(30px + 0.6rem);
+        text-align: left;
+    }
+
+    .finance-section .finance-section-balance .list-row-sub {
+        white-space: normal;
+    }
+
+    .finance-main .list-group-header {
+        gap: 0.45rem;
+        padding-left: 0.8rem;
+    }
+
+    .finance-main .list-group-header:not(.finance-section *) {
+        padding-right: 0.8rem;
+    }
+
+    .finance-section-balance ~ .list-group-chevron {
+        margin-left: 0;
+    }
+
+    .finance-main .form-card {
+        padding: 1.25rem;
+    }
+
+    .finance-form .form-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .finance-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .finance-stats > div:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+
+    .finance-stats dd {
+        font-size: 1.1rem;
+    }
+
+    .depot-table td:first-child {
+        min-width: 11rem;
+    }
+}

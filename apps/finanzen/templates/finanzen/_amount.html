@@ -1,0 +1,1 @@
+<span class="finance-amount{% if entry.category == 'einnahmen' %} is-income{% endif %}">{% if entry.category == 'einnahmen' %}+{% else %}−{% endif %}{{ entry.amount|floatformat:"2g" }} €</span>

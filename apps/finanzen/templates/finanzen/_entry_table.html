@@ -1,0 +1,73 @@
+{% comment %}
+The entries with a heading per month. Optional:
+icon – for all rows, otherwise it depends on the entry
+konto – the page to return to after editing or deleting, see views._list_url
+no_source_link – on the page of the source itself
+{% endcomment %}
+<table class="list-table finance-table">
+    <thead>
+        <tr>
+            <th class="finance-col-icon"></th>
+            <th>Name</th>
+            <th class="finance-col-date">Datum</th>
+            <th class="finance-col-amount">Betrag</th>
+            <th class="finance-col-actions"></th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for entry in entries %}
+        {% ifchanged entry.timestamp|date:"Y-m" %}
+        <tr class="finance-month"><th colspan="5" scope="colgroup">{{ entry.timestamp|date:"F Y" }}</th></tr>
+        {% endifchanged %}
+        <tr id="eintrag-{{ entry.pk }}">
+            <td class="finance-col-icon"><span class="list-row-icon"><i class="bi {% if icon %}{{ icon }}{% elif entry.transaction_type == 'PayPal' or entry.transaction_type == 'PayPal-Umbuchung' %}bi-paypal{% elif entry.category == 'einnahmen' %}bi-graph-up-arrow{% elif entry.category == 'fixkosten' %}bi-receipt{% else %}bi-cart{% endif %}"></i></span></td>
+            <td>
+                <div class="finance-entry-name">
+                    {% if no_source_link %}
+                    <span class="list-row-title" title="{{ entry.name }}">{{ entry.name }}</span>
+                    {% else %}
+                    <a class="list-row-title" href="{% url 'finanzen:source' pk=entry.pk %}" title="Alle Buchungen dieser Quelle">{{ entry.name }}</a>
+                    {% endif %}
+                    {% if entry.tag %}<span class="pill pill-neutral">{{ entry.tag }}</span>{% endif %}
+                </div>
+                {% if entry.booking_text %}
+                <div class="list-row-sub finance-booking-text" title="{{ entry.booking_text }}">{% if entry.booking_text != entry.name %}{{ entry.purpose|default:entry.booking_text }}{% else %}{{ entry.transaction_type }}{% endif %}</div>
+                {% endif %}
+                {% if entry.original_currency %}
+                <div class="list-row-sub">Ursprünglich {{ entry.original_amount|floatformat:"2g" }} {{ entry.original_currency }}</div>
+                {% endif %}
+                {% if entry.paypal_transfer %}{% with target=entry.paypal_transfer.payment|default:entry.paypal_transfer %}
+                <a class="finance-paypal-link" href="{% url 'finanzen:paypal' %}#eintrag-{{ target.pk }}" title="Im PayPal-Verlauf zeigen"><i class="bi bi-paypal"></i> {{ target.name }}</a>
+                {% endwith %}{% endif %}
+                {% if entry.mirrored_account %}
+                <div class="list-row-sub">{{ entry.mirrored_account }}: {% if entry.category == "einnahmen" %}abgehoben{% else %}eingezahlt{% endif %}</div>
+                {% endif %}
+                {% if entry.transfer %}
+                <div class="list-row-sub">{% include "finanzen/_paypal_transfer.html" with transfer=entry.transfer %}</div>
+                {% elif entry.transaction_type == "PayPal-Umbuchung" %}
+                <div class="list-row-sub">{% include "finanzen/_paypal_transfer.html" with transfer=entry %}</div>
+                {% elif entry.transaction_type == "PayPal" and entry.category != "einnahmen" %}
+                <div class="list-row-sub">Aus dem PayPal-Guthaben bezahlt</div>
+                {% endif %}
+            </td>
+            <td class="finance-col-date">{{ entry.timestamp|date:"d.m.Y" }}{% if not entry.booking_date or entry.timestamp|date:"H:i" != "00:00" %}<div class="list-row-sub">{{ entry.timestamp|date:"H:i" }} Uhr</div>{% endif %}</td>
+            <td class="finance-col-amount">
+                {% include "finanzen/_amount.html" %}
+                <div class="list-row-sub finance-date-below">{{ entry.timestamp|date:"d.m.Y" }}</div>
+            </td>
+            <td class="list-row-actions finance-col-actions">
+                {# A withdrawal or deposit is edited on the bank's account. #}
+                {% if not entry.mirrored_account %}
+                <div class="row-actions">
+                    <a href="{% url 'finanzen:edit' pk=entry.pk %}{% if konto %}?konto={{ konto }}{% endif %}" class="row-action-icon" title="Bearbeiten" aria-label="{{ entry.name }} bearbeiten"><i class="bi bi-pencil"></i></a>
+                    <form method="post" action="{% url 'finanzen:delete' pk=entry.pk %}{% if konto %}?konto={{ konto }}{% endif %}" onsubmit="return confirm('{{ entry.name|escapejs }} vom {{ entry.timestamp|date:"d.m.Y" }} wirklich löschen?');">
+                        {% csrf_token %}
+                        <button type="submit" class="row-action-icon is-danger" title="Löschen" aria-label="{{ entry.name }} löschen"><i class="bi bi-trash3"></i></button>
+                    </form>
+                </div>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>

@@ -1,0 +1,32 @@
+{% extends "finanzen/_base.html" %}
+
+{% block title %}{{ name }} — Fokus App{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{{ name }}</h1>
+    <div class="page-header-actions">
+        <a href="{% url 'finanzen:list' %}" role="button"><i class="bi bi-arrow-left"></i> Übersicht</a>
+        <a href="{% url 'finanzen:source-export' pk=selected.pk %}" role="button"><i class="bi bi-download"></i> CSV exportieren</a>
+    </div>
+</div>
+
+<dl class="finance-stats">
+    <div>
+        <dt>Ausgegeben</dt>
+        <dd>{{ total_ausgaben|floatformat:"2g" }} €</dd>
+    </div>
+    <div>
+        <dt>Erhalten</dt>
+        <dd class="{% if total_einnahmen > 0 %}depot-gain{% endif %}">{{ total_einnahmen|floatformat:"2g" }} €</dd>
+    </div>
+    <div>
+        <dt>Buchungen</dt>
+        <dd>{{ entries|length }}{% with first=entries|last %}{% if first %} <small>seit {{ first.timestamp|date:"d.m.Y" }}</small>{% endif %}{% endwith %}</dd>
+    </div>
+</dl>
+
+<div class="list-card">
+    {% include "finanzen/_entry_table.html" with no_source_link=True %}
+</div>
+{% endblock %}

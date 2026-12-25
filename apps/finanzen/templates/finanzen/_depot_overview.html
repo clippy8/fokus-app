@@ -1,0 +1,102 @@
+<dl class="finance-stats">
+    <div>
+        <dt>Depotwert</dt>
+        <dd>{{ total|floatformat:"2g" }} €</dd>
+    </div>
+    <div>
+        <dt>Veränderung zum Vortag</dt>
+        <dd class="{% if day_change > 0 %}depot-gain{% elif day_change < 0 %}depot-loss{% endif %}">
+            {% if day_change > 0 %}+{% endif %}{{ day_change|floatformat:"2g" }} €
+            <small>{% if day_change > 0 %}+{% endif %}{{ day_change_pct|floatformat:2 }} %</small>
+        </dd>
+    </div>
+    <div>
+        <dt>Veränderung zum Kauf</dt>
+        {% if has_gain %}
+        <dd class="{% if gain > 0 %}depot-gain{% elif gain < 0 %}depot-loss{% endif %}">
+            {% if gain > 0 %}+{% endif %}{{ gain|floatformat:"2g" }} €
+            {% if gain_pct is not None %}<small>{% if gain > 0 %}+{% endif %}{{ gain_pct|floatformat:2 }} %</small>{% endif %}
+        </dd>
+        {% else %}
+        <dd>–</dd>
+        {% endif %}
+        {% if without_purchase_price %}
+        <dd class="finance-stat-note">{{ without_purchase_price }} Position{{ without_purchase_price|pluralize:"en" }} ohne Kaufkurs nicht eingerechnet</dd>
+        {% endif %}
+    </div>
+</dl>
+
+{% if price_failed %}
+<p class="finance-note is-warning" role="status"><i class="bi bi-exclamation-triangle"></i> <span>Nicht alle Kurse konnten aktualisiert werden. Betroffene Werte zeigen den letzten bekannten Kurs.</span></p>
+{% endif %}
+
+{% if positions %}
+<div class="list-card depot-card">
+    <table class="list-table depot-table">
+        <thead>
+            <tr>
+                <th>Wertpapier</th>
+                <th>Anzahl</th>
+                <th>Kaufkurs</th>
+                <th>Kurs</th>
+                <th>Zum Vortag</th>
+                <th>Zum Kauf</th>
+                <th>Wert</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for position in positions %}
+            <tr>
+                <td>
+                    <span class="list-row-title">{{ position.name }}</span>
+                    <div class="list-row-sub">{% if position.type_label %}<span class="pill pill-neutral">{{ position.type_label }}</span> {% endif %}{{ position.wkn }}</div>
+                </td>
+                <td>{{ position.quantity_display }}{% if position.is_percent %} €{% endif %}</td>
+                <td>
+                    {% if position.purchase_price is None %}
+                    <a href="{% url 'finanzen:depot-edit' pk=position.pk %}" class="depot-missing"><i class="bi bi-plus-lg"></i> eintragen</a>
+                    {% else %}
+                    {{ position.purchase_price_display }} {% if position.is_percent %}%{% else %}€{% endif %}
+                    {% endif %}
+                </td>
+                <td>
+                    {{ position.price|floatformat:"2g" }} {% if position.is_percent %}%{% else %}€{% endif %}
+                    <div class="list-row-sub"{% if position.exchange %} title="{{ position.exchange }}"{% endif %}>
+                        {% if position.price_failed %}<i class="bi bi-exclamation-triangle" title="Kurs konnte nicht aktualisiert werden"></i>{% endif %}
+                        {{ position.price_at|date:"d.m. H:i" }}
+                    </div>
+                </td>
+                <td class="{% if position.day_change > 0 %}depot-gain{% elif position.day_change < 0 %}depot-loss{% endif %}">
+                    {% if position.day_change is None %}–{% else %}
+                    {% if position.day_change > 0 %}+{% endif %}{{ position.day_change|floatformat:"2g" }} €
+                    <div class="depot-pct">{% if position.day_change > 0 %}+{% endif %}{{ position.day_change_pct|floatformat:2 }} %</div>
+                    {% endif %}
+                </td>
+                <td class="{% if position.gain > 0 %}depot-gain{% elif position.gain < 0 %}depot-loss{% endif %}">
+                    {% if position.gain is None %}–{% else %}
+                    {% if position.gain > 0 %}+{% endif %}{{ position.gain|floatformat:"2g" }} €
+                    {% if position.gain_pct is not None %}<div class="depot-pct">{% if position.gain > 0 %}+{% endif %}{{ position.gain_pct|floatformat:2 }} %</div>{% endif %}
+                    {% endif %}
+                </td>
+                <td><strong>{{ position.value|floatformat:"2g" }} €</strong></td>
+                <td class="list-row-actions">
+                    <span class="row-actions">
+                        <a href="{% url 'finanzen:depot-edit' pk=position.pk %}" class="row-action-icon" title="Bearbeiten" aria-label="Bearbeiten"><i class="bi bi-pencil"></i></a>
+                        <form method="post" action="{% url 'finanzen:depot-delete' pk=position.pk %}" onsubmit="return confirm('{{ position.name|escapejs }} wirklich aus dem Depot löschen?');">
+                            {% csrf_token %}
+                            <button type="submit" class="row-action-icon is-danger" title="Löschen" aria-label="Löschen"><i class="bi bi-trash3"></i></button>
+                        </form>
+                    </span>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="list-card finance-empty">
+    <i class="bi bi-graph-up"></i>
+    <p>Noch keine Wertpapiere. Füge eins über WKN, ISIN oder Name hinzu, der Rest wird automatisch abgerufen.</p>
+</div>
+{% endif %}

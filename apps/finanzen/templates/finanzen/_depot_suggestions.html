@@ -1,0 +1,16 @@
+{% if search_failed %}
+<p class="depot-notice">Die Suche ist gerade nicht erreichbar.</p>
+{% elif instruments %}
+<ul class="depot-suggestion-list">
+    {% for instrument in instruments %}
+    <li>
+        <button type="button" class="depot-suggestion" data-wkn="{{ instrument.wkn }}">
+            <span class="media-lookup-title">{{ instrument.name }}</span>
+            <span class="media-lookup-sub">{% if instrument.type_label %}<span class="pill pill-neutral">{{ instrument.type_label }}</span> {% endif %}WKN {{ instrument.wkn }}{% if instrument.isin %}, ISIN {{ instrument.isin }}{% endif %}</span>
+        </button>
+    </li>
+    {% endfor %}
+</ul>
+{% elif instruments is not None %}
+<p class="depot-notice">Kein Wertpapier zu „{{ query }}“ gefunden.</p>
+{% endif %}
