@@ -1,20 +1,90 @@
-{% extends "base.html" %}
+{% extends "finanzen/_base.html" %}
 
 {% block title %}Umsätze importieren — Fokus App{% endblock %}
 
 {% block content %}
-<h1>Umsätze importieren</h1>
-<p>Lade den CSV-Export deines Girokontos, deiner Kreditkarte oder von PayPal hoch. Bereits importierte Umsätze werden übersprungen, die Zeiträume dürfen sich also überschneiden.</p>
-<p>Die Reihenfolge ist egal. PayPal erscheint getrennt vom Konto im PayPal-Verlauf, damit nichts doppelt zählt.</p>
-<form method="post" enctype="multipart/form-data">
-    {% csrf_token %}
-    <div class="depot-field">
-        {{ form.file.label_tag }}
-        {{ form.file }}
-        {% if form.file.errors %}<p class="depot-field-error" role="alert">{{ form.file.errors|join:" " }}</p>{% endif %}
-        <small id="{{ form.file.auto_id }}_helptext">{{ form.file.help_text }}</small>
+<div class="form-page finance-form">
+    <a href="{% url 'finanzen:list' %}" class="form-back"><i class="bi bi-arrow-left"></i> Zurück zur Übersicht</a>
+
+    <div class="form-card">
+        <div class="form-title-row">
+            <span class="form-title-icon" style="--accent: #2156c9;"><i class="bi bi-upload"></i></span>
+            <div>
+                <h1>Umsätze importieren</h1>
+                <p>Lade die CSV-Exporte deiner Bank und von PayPal hoch.</p>
+            </div>
+        </div>
+
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="finance-dropzone">
+                <i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i>
+                <label for="{{ form.file.id_for_label }}">CSV-Dateien auswählen oder hierher ziehen</label>
+                <small id="{{ form.file.auto_id }}_helptext">{{ form.file.help_text }}</small>
+                {{ form.file }}
+            </div>
+            <ul class="finance-files" id="finance-files" aria-live="polite"></ul>
+            {% if form.file.errors %}<p class="finance-note is-error" role="alert"><i class="bi bi-exclamation-circle"></i> <span>{{ form.file.errors|join:" " }}</span></p>{% endif %}
+
+            <div class="form-actions">
+                <button type="submit"><i class="bi bi-upload"></i> Importieren</button>
+                <a href="{% url 'finanzen:list' %}" role="button" class="secondary">Abbrechen</a>
+            </div>
+        </form>
+
+        <div class="form-section">
+            <h2>Diese Dateien werden erkannt</h2>
+            <ul class="finance-formats">
+                <li style="--accent: #178a4c;">
+                    <span class="list-row-icon"><i class="bi bi-bank"></i></span>
+                    <div><strong>Umsätze des Girokontos</strong><span>Erscheinen unter Girokonto.</span></div>
+                </li>
+                <li style="--accent: #8b5cf6;">
+                    <span class="list-row-icon"><i class="bi bi-credit-card"></i></span>
+                    <div><strong>Umsätze der Visakarte</strong><span>Erscheinen unter Visakarte. Aufladungen vom Girokonto zählen als Umbuchung, nicht als Einnahme oder Ausgabe.</span></div>
+                </li>
+                <li style="--accent: #2563eb;">
+                    <span class="list-row-icon"><i class="bi bi-paypal"></i></span>
+                    <div><strong>PayPal</strong><span>Erscheint im PayPal-Verlauf und zählt nicht doppelt.</span></div>
+                </li>
+                <li style="--accent: #ea8a2c;">
+                    <span class="list-row-icon"><i class="bi bi-wallet2"></i></span>
+                    <div><strong>Finanzübersicht</strong><span>Aktualisiert die Kontostände von Girokonto und Visakarte.</span></div>
+                </li>
+            </ul>
+            <p class="finance-note"><i class="bi bi-info-circle"></i> <span>Bereits importierte Umsätze werden übersprungen, die Zeiträume dürfen sich also überschneiden.</span></p>
+        </div>
     </div>
-    <button type="submit">Importieren</button>
-    <a href="{% url 'finanzen:list' %}" role="button" class="secondary">Abbrechen</a>
-</form>
+</div>
+
+<script>
+// The file input covers the dropzone, so choosing and dropping files work without
+// a script. This lists the chosen files and highlights the zone while dragging.
+(function () {
+    var input = document.getElementById('{{ form.file.id_for_label }}');
+    var zone = input.closest('.finance-dropzone');
+    var list = document.getElementById('finance-files');
+    function show() {
+        list.replaceChildren.apply(list, Array.from(input.files).map(function (file) {
+            var item = document.createElement('li');
+            var icon = document.createElement('i');
+            var name = document.createElement('span');
+            var size = document.createElement('small');
+            icon.className = 'bi bi-filetype-csv';
+            name.textContent = file.name;
+            size.textContent = Math.max(1, Math.round(file.size / 1024)).toLocaleString('de-DE') + ' KB';
+            item.append(icon, name, size);
+            return item;
+        }));
+    }
+    input.addEventListener('change', show);
+    ['dragenter', 'dragover'].forEach(function (type) {
+        input.addEventListener(type, function () { zone.classList.add('is-dragover'); });
+    });
+    ['dragleave', 'drop'].forEach(function (type) {
+        input.addEventListener(type, function () { zone.classList.remove('is-dragover'); });
+    });
+    show();  // the browser may restore the selection when going back
+})();
+</script>
 {% endblock %}

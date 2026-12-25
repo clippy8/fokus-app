@@ -2,6 +2,7 @@ import re
 import tempfile
 
 from django.contrib.auth.models import User
+from django.contrib.staticfiles import finders
 from django.contrib.staticfiles.storage import staticfiles_storage
 from django.core.management import call_command
 from django.test import TestCase, override_settings
@@ -33,3 +34,14 @@ class StaticFilesStorageTests(TestCase):
                     self.assertRegex(
                         response.content.decode(), r"/static/css/custom\.[0-9a-f]{12}\.css", url
                     )
+
+
+class ManifestTests(TestCase):
+    def test_site_is_installable_without_login(self):
+        self.assertContains(self.client.get("/accounts/login/"), 'rel="manifest" href="/manifest.webmanifest"')
+        response = self.client.get("/manifest.webmanifest")
+        self.assertEqual(response["Content-Type"], "application/manifest+json")
+        icons = response.json()["icons"]
+        self.assertEqual({icon["sizes"] for icon in icons}, {"192x192", "512x512"})
+        for icon in icons:
+            self.assertIsNotNone(finders.find(icon["src"].split("?")[0].removeprefix("/static/")), icon["src"])

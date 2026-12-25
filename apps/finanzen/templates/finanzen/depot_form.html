@@ -1,27 +1,42 @@
-{% extends "base.html" %}
+{% extends "finanzen/_base.html" %}
 
 {% block title %}{% if position %}Position bearbeiten{% else %}Wertpapier hinzufügen{% endif %} — Fokus App{% endblock %}
 
 {% block content %}
-<h1>{% if position %}Position bearbeiten{% else %}Wertpapier hinzufügen{% endif %}</h1>
-{% if position %}<p>{{ position.name }} · {{ position.wkn }}</p>{% endif %}
-{% if form.non_field_errors %}
-    <p style="color: var(--pico-del-color);">{{ form.non_field_errors|join:", " }}</p>
-{% endif %}
-<form method="post">
-    {% csrf_token %}
-    {% for field in form %}
-    <div class="depot-field">
-        {{ field.label_tag }}
-        {{ field }}
-        {% if field.name == "security" %}<div id="depot-suggestions" aria-live="polite"></div>{% endif %}
-        {% if field.errors %}<p class="depot-field-error">{{ field.errors|join:" " }}</p>{% endif %}
-        {% if field.help_text %}<small id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% endif %}
+<div class="form-page finance-form">
+    <a href="{% url 'finanzen:depot' %}" class="form-back"><i class="bi bi-arrow-left"></i> Zurück zum Depot</a>
+
+    <div class="form-card">
+        <div class="form-title-row">
+            <span class="form-title-icon" style="--accent: #2156c9;"><i class="bi bi-graph-up"></i></span>
+            <div>
+                <h1>{% if position %}Position bearbeiten{% else %}Wertpapier hinzufügen{% endif %}</h1>
+                <p>{% if position %}{{ position.name }}, WKN {{ position.wkn }}{% else %}Name, Art und aktueller Kurs werden automatisch abgerufen.{% endif %}</p>
+            </div>
+        </div>
+
+        {% if form.non_field_errors %}<p class="finance-note is-error" role="alert"><i class="bi bi-exclamation-circle"></i> <span>{{ form.non_field_errors|join:" " }}</span></p>{% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-grid">
+                {% for field in form %}
+                <div class="form-field"{% if field.name == "security" %} style="grid-column: 1 / -1;"{% endif %}>
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.name == "security" %}<div id="depot-suggestions" aria-live="polite"></div>{% endif %}
+                    {% if field.errors %}<div class="form-field-error" role="alert">{{ field.errors|join:" " }}</div>{% endif %}
+                    {% if field.help_text %}<small id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            <div class="form-actions">
+                <button type="submit"><i class="bi bi-check-lg"></i> Speichern</button>
+                <a href="{% url 'finanzen:depot' %}" role="button" class="secondary">Abbrechen</a>
+            </div>
+        </form>
     </div>
-    {% endfor %}
-    <button type="submit">Speichern</button>
-    <a href="{% url 'finanzen:depot' %}" role="button" class="secondary">Abbrechen</a>
-</form>
+</div>
 {% if not position %}
 <script>
 // Picking a suggestion puts its WKN into the field, which identifies it exactly.

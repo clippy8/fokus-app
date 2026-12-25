@@ -81,13 +81,8 @@ def link_entries(entries):
         remaining = unmatched
 
 
-def _signed(entry):
-    return entry.amount if entry.category == FinanceEntry.EINNAHMEN else -entry.amount
-
-
-def build_history_context(user):
-    entries = list(FinanceEntry.objects.filter(user=user))
-    link_entries(entries)
+def build_history_context(entries):
+    """Needs all of the user's entries, prepared by link_entries()."""
     paypal = [e for e in entries if e.transaction_type in TRANSACTION_TYPES]
     payments = [e for e in paypal if e.transaction_type == PAYMENT]
     return {
@@ -95,6 +90,6 @@ def build_history_context(user):
         "entries": [e for e in paypal if not e.payment],
         "total_einnahmen": sum((e.amount for e in payments if e.category == FinanceEntry.EINNAHMEN), Decimal(0)),
         "total_ausgaben": sum((e.amount for e in payments if e.category != FinanceEntry.EINNAHMEN), Decimal(0)),
-        "from_bank": sum((_signed(e) for e in paypal if e.transaction_type == TRANSFER), Decimal(0)),
-        "balance_change": sum((_signed(e) for e in paypal), Decimal(0)),
+        "from_bank": sum((e.signed_amount for e in paypal if e.transaction_type == TRANSFER), Decimal(0)),
+        "balance_change": sum((e.signed_amount for e in paypal), Decimal(0)),
     }

@@ -17,11 +17,11 @@ class FinanceEntrySerializer(serializers.ModelSerializer):
         model = FinanceEntry
         fields = [
             "id", "name", "tag", "amount", "timestamp", "category", "created_at",
-            "booking_date", "value_date", "transaction_type", "booking_text",
+            "account", "booking_date", "value_date", "transaction_type", "booking_text", "purpose",
             "original_amount", "original_currency",
         ]
         read_only_fields = [
-            "id", "created_at", "booking_date", "value_date", "transaction_type", "booking_text",
+            "id", "created_at", "account", "booking_date", "value_date", "transaction_type", "booking_text", "purpose",
             "original_amount", "original_currency",
         ]
 

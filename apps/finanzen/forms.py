@@ -1,7 +1,7 @@
 from django import forms
 from django.urls import reverse_lazy
 
-from .models import DepotPosition, FinanceEntry
+from .models import AccountBalance, DepotPosition, FinanceEntry
 from .quotes import AmbiguousSecurity, QuoteError, UnknownSecurity
 from .services import identify_security
 
@@ -14,6 +14,7 @@ ISO_DATETIME_FORMAT = "%Y-%m-%dT%H:%M"
 
 class FinanceEntryForm(forms.ModelForm):
     timestamp = forms.DateTimeField(
+        label="Zeit",
         widget=forms.DateTimeInput(attrs={"type": "datetime-local"}, format=ISO_DATETIME_FORMAT),
         input_formats=[ISO_DATETIME_FORMAT],
     )
@@ -22,26 +23,82 @@ class FinanceEntryForm(forms.ModelForm):
         model = FinanceEntry
         fields = ["name", "tag", "amount", "timestamp", "category"]
         widgets = {
-            "name": forms.TextInput(attrs={"placeholder": "z. B. Netflix"}),
-            "tag": forms.TextInput(attrs={"placeholder": "z. B. Unterhaltung"}),
+            "name": forms.TextInput(attrs={
+                "class": "form-title-input", "placeholder": "z. B. Bäcker", "aria-label": "Name",
+            }),
+            "tag": forms.TextInput(attrs={"placeholder": "z. B. Lebensmittel"}),
             "amount": forms.NumberInput(attrs={"step": "0.01"}),
+            "category": forms.RadioSelect,
         }
+
+
+class CashCountForm(forms.ModelForm):
+    balance_at = forms.DateTimeField(
+        label="Gezählt am",
+        widget=forms.DateTimeInput(attrs={"type": "datetime-local"}, format=ISO_DATETIME_FORMAT),
+        input_formats=[ISO_DATETIME_FORMAT],
+    )
+
+    class Meta:
+        model = AccountBalance
+        fields = ["balance", "balance_at"]
+        labels = {"balance": "Bargeld"}
+        widgets = {"balance": forms.NumberInput(attrs={"step": "0.01", "min": "0", "autofocus": True})}
+
+    def clean_balance(self):
+        balance = self.cleaned_data["balance"]
+        if balance < 0:
+            raise forms.ValidationError("Der Betrag darf nicht negativ sein.")
+        return balance
+
+
+class MultipleFileInput(forms.ClearableFileInput):
+    allow_multiple_selected = True
+
+
+class MultipleFileField(forms.FileField):
+    """Its value is a list of files."""
+
+    widget = MultipleFileInput
+
+    def clean(self, data, initial=None):
+        if not data:
+            return super().clean(None, initial)  # reports that it is required
+        return [super(MultipleFileField, self).clean(file, initial) for file in data]
 
 
 class FinanceImportForm(forms.Form):
     MAX_SIZE = 5 * 1024 * 1024
 
-    file = forms.FileField(
-        label="CSV-Datei",
-        widget=forms.ClearableFileInput(attrs={"accept": ".csv,text/csv"}),
-        help_text="Export von Girokonto, Kreditkarte oder PayPal. Das Format wird automatisch erkannt.",
+    file = MultipleFileField(
+        label="CSV-Dateien",
+        widget=MultipleFileInput(attrs={"accept": ".csv,text/csv"}),
+        help_text="Du kannst mehrere Dateien auf einmal auswählen.",
     )
 
     def clean_file(self):
-        file = self.cleaned_data["file"]
-        if file.size > self.MAX_SIZE:
-            raise forms.ValidationError("Die Datei ist zu groß (höchstens 5 MB).")
-        return file
+        files = self.cleaned_data["file"]
+        if sum(file.size for file in files) > self.MAX_SIZE:
+            raise forms.ValidationError("Die Dateien sind zu groß (zusammen höchstens 5 MB).")
+        return files
+
+
+class FinanceExportForm(forms.Form):
+    ALL = "alle"
+    PAYPAL = "paypal"
+
+    konto = forms.ChoiceField(
+        label="Konto",
+        choices=[(ALL, "Alle Konten (ohne PayPal)"), *FinanceEntry.ACCOUNT_CHOICES, (PAYPAL, "PayPal")],
+    )
+    von = forms.DateField(label="Von", required=False, widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+    bis = forms.DateField(label="Bis", required=False, widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("von") and cleaned.get("bis") and cleaned["von"] > cleaned["bis"]:
+            self.add_error("bis", "Das Ende liegt vor dem Anfang.")
+        return cleaned
 
 
 class DepotPositionForm(forms.ModelForm):

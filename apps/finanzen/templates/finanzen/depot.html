@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "finanzen/_base.html" %}
 
 {% block title %}Depot — Fokus App{% endblock %}
 
@@ -6,6 +6,7 @@
 <div class="page-header">
     <h1>Depot</h1>
     <div class="page-header-actions">
+        <a href="{% url 'finanzen:list' %}" role="button"><i class="bi bi-arrow-left"></i> Übersicht</a>
         <a href="{% url 'finanzen:depot-add' %}" role="button"><i class="bi bi-plus-lg"></i> Wertpapier hinzufügen</a>
     </div>
 </div>

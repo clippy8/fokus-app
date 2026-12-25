@@ -13,7 +13,8 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from . import paypal, quotes
-from .models import DepotPosition, FinanceEntry
+from .balances import build_balance_histories
+from .models import AccountBalance, DepotPosition, FinanceEntry
 
 
 class FinanceEntryModelTests(TestCase):
@@ -66,12 +67,110 @@ class FinanceViewTests(TestCase):
             "timestamp": "2026-10-18T10:30",
             "category": FinanceEntry.FIXKOSTEN,
         })
-        self.assertEqual(response.status_code, 302)
+        self.assertRedirects(response, reverse("finanzen:bar"))
         entry = FinanceEntry.objects.get(user=self.user)
+        self.assertEqual(entry.account, FinanceEntry.CASH)
         self.assertEqual(entry.name, "Netflix")
         self.assertEqual(entry.tag, "Unterhaltung")
         self.assertEqual(entry.amount, Decimal("10.00"))
         self.assertEqual(entry.category, FinanceEntry.FIXKOSTEN)
+
+    def test_cash_balance_follows_its_entries(self):
+        cash = reverse("finanzen:bar")
+        self.assertContains(self.client.get(cash), "Noch kein Bargeld erfasst")
+        self.assertEqual(self.client.get(reverse("finanzen:list")).context["balances"], [])
+        AccountBalance.objects.create(
+            user=self.user, account="giro", number="DE00", name="StartKonto", balance=100, balance_at=timezone.now(),
+        )
+        for user, amount, category in (
+            (self.user, "50.00", "einnahmen"), (self.user, "12.50", "ausgaben"), (self.other_user, "7.00", "einnahmen"),
+        ):
+            FinanceEntry.objects.create(
+                user=user, name="Bar", amount=amount, timestamp=timezone.now(), category=category, account="bar",
+            )
+        self.assertContains(self.client.get(cash), "37,50 €")
+        self.assertEqual(self.client.get(reverse("finanzen:list")).context["total_balance"], Decimal("137.50"))
+        # It is separate from the other accounts.
+        self.assertEqual(self.client.get(reverse("finanzen:giro")).context["category_groups"], [])
+        spent = FinanceEntry.objects.get(user=self.user, category="ausgaben")
+        self.assertRedirects(
+            self.client.post(reverse("finanzen:delete", args=[spent.pk]) + "?konto=bar"), cash
+        )
+        self.assertContains(self.client.get(cash), "50,00 €")
+
+    def bank_cash_entry(self, amount, category, text, day, **fields):
+        moment = timezone.make_aware(datetime(2026, 2, day))
+        return FinanceEntry.objects.create(**{
+            "user": self.user, "name": text[:50], "amount": amount, "category": category, "timestamp": moment,
+            "account": "giro", "booking_date": moment.date(), "booking_text": text,
+            "transaction_type": "Bargeldein-/auszahlung", "import_key": text, **fields,
+        })
+
+    def cash(self):
+        return self.client.get(reverse("finanzen:bar")).context
+
+    def test_withdrawals_and_deposits_move_cash(self):
+        self.bank_cash_entry(200, "ausgaben", "BARGELDAUSZAHLUNG KARTE 2 07.02.2026 13:45 Jena", 9)
+        self.assertEqual(self.cash()["balances"][0].balance, 200)
+        self.bank_cash_entry(50, "einnahmen", "BARGELDEINZAHLUNG KARTE 2", 12)
+        context = self.cash()
+        self.assertEqual(context["balances"][0].balance, 150)
+        self.assertEqual((context["total_einnahmen"], context["total_ausgaben"], context["total_transfers"]), (0, 0, 150))
+        # At the time of the withdrawal, not of the booking.
+        withdrawal = context["category_groups"][0]["entries"][1]
+        self.assertEqual(f"{timezone.localtime(withdrawal.timestamp):%d.%m. %H:%M}", "07.02. 13:45")
+        giro = self.client.get(reverse("finanzen:giro")).context
+        self.assertEqual((giro["total_einnahmen"], giro["total_ausgaben"], giro["total_transfers"]), (0, 0, -150))
+        # Each booking is exported once, and nothing was stored for the cash.
+        rows = self.client.get(reverse("finanzen:export"), {"konto": "alle", "von": ""}).content.decode().splitlines()
+        self.assertEqual(len(rows), 3)
+        rows = self.client.get(reverse("finanzen:export"), {"konto": "bar", "von": ""}).content.decode().splitlines()
+        self.assertEqual(len(rows), 3)
+        self.assertIn("Umbuchung;50", rows[1].replace("-", ""))
+        self.assertEqual(FinanceEntry.objects.count(), 2)
+
+    def test_transfer_that_mentions_cash_is_no_deposit(self):
+        self.bank_cash_entry(1000, "einnahmen", "Eltern Uebertrag Bargeld", 9, transaction_type="Überweisung")
+        self.assertEqual(self.cash()["balances"], [])
+
+    def test_deposited_money_was_there_before(self):
+        self.bank_cash_entry(1000, "einnahmen", "BARGELDEINZAHLUNG KARTE 2", 12)
+        self.assertEqual(self.cash()["balances"][0].balance, 0)
+        self.assertEqual(
+            [balance for _, balance in build_balance_histories(self.user)["bar"]], [1000, 0]
+        )
+
+    def test_counted_cash(self):
+        self.bank_cash_entry(1000, "einnahmen", "BARGELDEINZAHLUNG KARTE 2", 12)
+        url = reverse("finanzen:bar-count")
+        self.assertContains(self.client.post(url, {"balance": "-1", "balance_at": "2026-03-01T12:00"}), "nicht negativ")
+        for amount in ("70", "80"):
+            self.assertRedirects(
+                self.client.post(url, {"balance": amount, "balance_at": "2026-03-01T12:00"}), reverse("finanzen:bar")
+            )
+        self.assertEqual(AccountBalance.objects.count(), 1)
+        for amount, day in ((5, 28), (20, 60)):  # before and after the count
+            FinanceEntry.objects.create(
+                user=self.user, name="Bäcker", amount=amount, category="ausgaben", account="bar",
+                timestamp=timezone.make_aware(datetime(2026, 1, 31) + timedelta(days=day)),
+            )
+        self.assertEqual(self.cash()["balances"][0].balance, 60)
+        self.assertEqual(self.client.get(reverse("finanzen:list")).context["total_balance"], 60)
+        self.assertEqual(
+            [balance for _, balance in build_balance_histories(self.user)["bar"]], [1085, 85, 80, 60]
+        )
+
+    def test_balance_history_of_the_bank_account(self):
+        AccountBalance.objects.create(
+            user=self.user, account="giro", number="DE00", name="StartKonto", balance=100,
+            balance_at=timezone.make_aware(datetime(2026, 2, 10, 12)),
+        )
+        for amount, category, day in ((30, "ausgaben", 5), (50, "einnahmen", 9), (10, "ausgaben", 11)):
+            self.bank_cash_entry(amount, category, f"Buchung {day}", day, transaction_type="Überweisung")
+        self.assertEqual(
+            [(day.day, balance) for day, balance in build_balance_histories(self.user)["giro"]],
+            [(4, 80), (5, 50), (9, 100), (11, 90)],
+        )
 
     def test_cannot_edit_other_users_entry(self):
         entry = FinanceEntry.objects.create(
@@ -179,6 +278,137 @@ class FinanceImportTests(TestCase):
         self.assertEqual(FinanceEntry.objects.count(), 0)
 
 
+class AccountImportTests(TestCase):
+    CARD_HEADER = (
+        "Buchungstag;Umsatz;Buchungstext;Betrag;Währung;Betrag Ursprung;Währung Ursprung;"
+        "Belastete Kreditkarte;Kategorie"
+    )
+    OVERVIEW_HEADER = (
+        "Name des Instituts;Produkt;Kundennummer;Produktinhaber;IBAN;BIC;Produktwährung;Unterkontobezeichnung;"
+        "Saldo;Saldenwährung;Saldo in EUR;Aktueller Stand;Karteninhaber;Kartennummer;Kartenkontolimit in EUR;"
+        "IBAN Verrechnungskonto;Saldenstichtag"
+    )
+    TOP_UP = (
+        "21.12.2026;21.12.2026;Überweisung;Max Muster DE88 55200-79 Karte 40184 9XXXXXX1111 End-to-End-Ref.: M;-1000;"
+        "EUR;DE00;;;Max Muster;55200-79 Karte 401849XXXXXX1111"
+    )
+
+    def setUp(self):
+        self.user = User.objects.create_user(username="alice", password="pw")
+        self.client.force_login(self.user)
+        self.giro = self.file("giro.csv", FinanceImportTests.HEADER, self.TOP_UP, FinanceImportTests.INCOME)
+        self.visa = self.file(
+            "visa.csv", self.CARD_HEADER,
+            "22.12.2026;21.12.2026;Einzahlung Guthaben;1000;EUR;1000;EUR;4018 49XX XXXX 1111;",
+            "07.12.2026;06.12.2026;SHOP, OSLO, NOR;-3,99;EUR;-3,99;EUR;4018 49XX XXXX 1111;",
+        )
+
+    def file(self, name, *rows):
+        return name, "\r\n".join(rows).encode("utf-8-sig")
+
+    def overview(self, balance="1.268,12", at="25.12.2026 23:16"):
+        return self.file(
+            "uebersicht.csv", self.OVERVIEW_HEADER,
+            f"Bank;StartKonto;1;Max;DE00;X;EUR;;{balance};EUR;{balance};{at};;;;;",
+            f"Bank;Young Visa;1;Max;;;EUR;;-12,40;EUR;-12,40;{at};Max;401849XXXXXX1111;600,00;DE00;",
+        )
+
+    def upload(self, *files):
+        uploads = [SimpleUploadedFile(name, content) for name, content in files]
+        return self.client.post(reverse("finanzen:import"), {"file": uploads}, follow=True)
+
+    def names(self, page):
+        context = self.client.get(reverse(f"finanzen:{page}")).context
+        return {group["value"]: [e.name for e in group["entries"]] for group in context["category_groups"]}, context
+
+    def test_all_files_at_once(self):
+        response = self.upload(self.giro, self.visa, self.overview())
+        self.assertRedirects(response, reverse("finanzen:list"))
+        for message in ("Girokonto: 2 Umsätze", "Visakarte: 2 Umsätze", "Finanzübersicht: 2 Kontostände"):
+            self.assertContains(response, message)
+
+        groups, context = self.names("giro")
+        self.assertEqual(groups, {"einnahmen": ["Firma"], "umbuchungen": ["Max Muster"]})
+        self.assertEqual((context["total_ausgaben"], context["saldo"]), (0, Decimal("550.25")))
+        self.assertEqual([b.balance for b in context["balances"]], [Decimal("1268.12")])
+        groups, context = self.names("visa")
+        self.assertEqual(groups, {"ausgaben": ["SHOP, OSLO, NOR"], "umbuchungen": ["Einzahlung Guthaben"]})
+        self.assertEqual((context["total_einnahmen"], context["saldo"]), (0, Decimal("996.01")))
+        self.assertEqual(
+            [(b.balance, b.credit_limit) for b in context["balances"]], [(Decimal("-12.40"), Decimal("600"))]
+        )
+
+    def test_overview_is_grouped_by_account(self):
+        self.upload(self.giro, self.visa, self.overview())
+        payment = FinanceEntry.objects.create(
+            user=self.user, name="Shop", amount=5, timestamp=timezone.now(), category="ausgaben",
+            transaction_type=paypal.PAYMENT, import_key="p",
+        )
+        response = self.client.get(reverse("finanzen:list"))
+        sections = {s["value"]: s for s in response.context["sections"]}
+        self.assertEqual(list(sections), ["giro", "visa", "bar", "paypal"])
+        self.assertEqual([len(s["entries"]) for s in sections.values()], [2, 2, 0, 1])
+        self.assertEqual(
+            [(s["total_einnahmen"], s["total_ausgaben"]) for s in sections.values()],
+            [(Decimal("1550.25"), 0), (0, Decimal("3.99")), (0, 0), (0, 5)],
+        )
+        self.assertEqual([b.name for b in response.context["balances"]], ["StartKonto", "Young Visa"])
+        self.assertEqual(response.context["total_balance"], Decimal("1255.72"))
+        self.assertContains(response, "1.255,72 €")
+        # Each account is listed once, with its balance.
+        for text in ("StartKonto", "Young Visa", "1.268,12 €", "-12,40 €"):
+            self.assertContains(response, text, count=1)
+
+        FinanceEntry.objects.create(
+            user=self.user, name="Bar", amount=2, timestamp=timezone.now(), category="ausgaben",
+        )
+        sections = self.client.get(reverse("finanzen:list")).context["sections"]
+        self.assertEqual([s["label"] for s in sections], ["Girokonto", "Visakarte", "Bargeld", "PayPal", "Ohne Konto"])
+        # Deleting from the overview returns to it.
+        url = reverse("finanzen:delete", args=[payment.pk]) + "?konto=alle"
+        self.assertRedirects(self.client.post(url), reverse("finanzen:list"))
+
+    def test_redirects_to_the_imported_account(self):
+        self.assertRedirects(self.upload(self.giro), reverse("finanzen:giro"))
+        self.assertRedirects(self.upload(self.visa, self.overview()), reverse("finanzen:visa"))
+
+    def test_only_a_newer_overview_changes_balances(self):
+        self.upload(self.overview())
+        self.assertContains(self.upload(self.overview("1,00", "24.12.2026 10:00")), "2 schon aktuell")
+        self.assertEqual(AccountBalance.objects.get(account="giro").balance, Decimal("1268.12"))
+        self.upload(self.overview("5,00", "26.12.2026 10:00"))
+        self.assertEqual(AccountBalance.objects.get(account="giro").balance, Decimal("5"))
+        self.assertEqual(AccountBalance.objects.count(), 2)
+
+    def test_error_in_one_file_imports_nothing(self):
+        response = self.upload(self.giro, self.overview(), self.file("kaputt.csv", "a;b", "1;2"))
+        self.assertContains(response, "kaputt.csv: In der Datei fehlen diese Spalten")
+        self.assertEqual((FinanceEntry.objects.count(), AccountBalance.objects.count()), (0, 0))
+
+    def test_reimport_completes_entries_of_earlier_versions(self):
+        self.upload(self.giro)
+        FinanceEntry.objects.update(purpose="", tag="Meins")
+        self.upload(self.giro)
+        entry = FinanceEntry.objects.get(name="Firma")
+        self.assertEqual((entry.purpose, entry.tag), ("Gehalt", "Meins"))
+
+    def test_export_and_delete_stay_on_the_account(self):
+        self.upload(self.giro, self.visa)
+        content = self.client.get(reverse("finanzen:export"), {"konto": "visa", "von": ""}).content.decode("utf-8-sig")
+        self.assertIn("SHOP, OSLO, NOR", content)
+        self.assertNotIn("Gehalt", content)
+        entry = FinanceEntry.objects.get(name="Firma")
+        url = reverse("finanzen:delete", args=[entry.pk]) + "?konto=giro"
+        self.assertRedirects(self.client.post(url), reverse("finanzen:giro"))
+
+    def test_balances_are_private(self):
+        self.upload(self.overview())
+        self.client.force_login(User.objects.create_user(username="bob", password="pw"))
+        response = self.client.get(reverse("finanzen:list"))
+        self.assertContains(response, "Noch keine Kontostände")
+        self.assertNotContains(response, "StartKonto")
+
+
 class PayPalImportTests(TestCase):
     HEADER = (
         '"Datum","Uhrzeit","Zeitzone","Name","Typ","Status","Währung","Brutto","Gebühr","Netto",'
@@ -213,7 +443,7 @@ class PayPalImportTests(TestCase):
 
     def account(self):
         """What the account page shows: (saldo, {pk: linked PayPal name})."""
-        context = self.client.get(reverse("finanzen:list")).context
+        context = self.client.get(reverse("finanzen:giro")).context
         linked = {
             e.booking_text: (e.paypal_transfer.payment or e.paypal_transfer).name if e.paypal_transfer else None
             for group in context["category_groups"] for e in group["entries"]
@@ -436,10 +666,40 @@ class ExportTests(TestCase):
         self.entry("Bäcker; Müller", "2.30", tag="Essen")
         self.entry("Im PayPal-Verlauf", transaction_type=paypal.PAYMENT)
         self.entry("Fremd", user=User.objects.create_user(username="bob", password="pw"))
-        rows = self.export(reverse("finanzen:export"))
+        rows = self.export(reverse("finanzen:export") + "?konto=alle&von=")
         self.assertEqual([row["Name"] for row in rows], ["Gehalt", "Bäcker; Müller"])
         self.assertEqual([row["Betrag (€)"] for row in rows], ["1234,50", "-2,30"])
         self.assertEqual((rows[1]["Datum"], rows[1]["Uhrzeit"], rows[1]["Tag"]), ("10.12.2026", "09:30", "Essen"))
+
+    def test_account_and_period_are_chosen(self):
+        for day, account in ((9, "giro"), (10, "giro"), (11, "visa"), (12, "giro")):
+            self.entry(f"{account}{day}", day=day, account=account)
+        self.entry("Zahlung", day=10, transaction_type=paypal.PAYMENT, import_key="p")
+        # Late in the evening in UTC, but already the 11th in Germany.
+        FinanceEntry.objects.filter(name="giro10").update(timestamp="2026-12-10T23:30Z")
+
+        def names(**params):
+            params = {"konto": "alle", "von": "", "bis": "", **params}
+            return [row["Name"] for row in self.export(reverse("finanzen:export", query=params))]
+
+        self.assertEqual(names(), ["giro12", "visa11", "giro10", "giro9"])
+        self.assertEqual(names(konto="giro"), ["giro12", "giro10", "giro9"])
+        self.assertEqual(names(konto="giro", von="2026-12-11", bis="2026-12-11"), ["giro10"])
+        self.assertEqual(names(bis="2026-12-10"), ["giro9"])
+        self.assertEqual(names(konto="paypal"), ["Zahlung"])
+        url = reverse("finanzen:export", query={"konto": "giro", "von": "2026-12-09", "bis": "2026-12-12"})
+        self.assertIn('"girokonto-ab-2026-12-09-bis-2026-12-12.csv"', self.client.get(url)["Content-Disposition"])
+
+    def test_export_form(self):
+        url = reverse("finanzen:export")
+        self.assertContains(self.client.get(url, {"konto": "visa"}), '<option value="visa" selected>')
+        self.entry("Netto")
+        for params, message in (
+            ({"konto": "alle", "von": "2026-12-12", "bis": "2026-12-01"}, "Das Ende liegt vor dem Anfang"),
+            ({"konto": "alle", "von": "2027-01-01"}, "gibt es keine Buchungen"),
+            ({"konto": "x", "von": ""}, "keine gültige Auswahl"),
+        ):
+            self.assertContains(self.client.get(url, params), message)
 
     def test_export_of_one_source(self):
         netto = self.entry("Netto GmbH", day=9)
@@ -460,11 +720,11 @@ class ExportTests(TestCase):
 
     def test_texts_are_not_run_as_formulas(self):
         self.entry("=1+1")
-        self.assertEqual(self.export(reverse("finanzen:export"))[0]["Name"], "'=1+1")
+        self.assertEqual(self.export(reverse("finanzen:export") + "?konto=alle&von=")[0]["Name"], "'=1+1")
 
     def test_export_cannot_be_imported_again(self):
         self.entry("Netto")
-        content = self.client.get(reverse("finanzen:export")).content
+        content = self.client.get(reverse("finanzen:export"), {"konto": "alle", "von": ""}).content
         response = self.client.post(reverse("finanzen:import"), {"file": SimpleUploadedFile("x.csv", content)})
         self.assertContains(response, "fehlen diese Spalten")
         self.assertEqual(FinanceEntry.objects.count(), 1)

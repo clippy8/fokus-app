@@ -1,0 +1,87 @@
+{% extends "finanzen/_base.html" %}
+
+{% block title %}Finanzen — Fokus App{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Finanzen</h1>
+    <div class="page-header-actions">
+        <a href="{% url 'finanzen:import' %}" role="button"><i class="bi bi-upload"></i> CSV importieren</a>
+        <a href="{% url 'finanzen:export' %}" role="button"><i class="bi bi-download"></i> CSV exportieren</a>
+        <a href="{% url 'finanzen:add' %}" role="button"><i class="bi bi-plus-lg"></i> Bargeld eintragen</a>
+    </div>
+</div>
+
+{% if balances %}
+<div class="finance-total">
+    <span class="finance-total-label">Kontostand gesamt</span>
+    <span class="finance-total-value">{{ total_balance|floatformat:"2g" }} €</span>
+</div>
+{% else %}
+<div class="list-card finance-empty">
+    <i class="bi bi-wallet2"></i>
+    <p>Noch keine Kontostände. Lade die Finanzübersicht deiner Bank unter „CSV importieren“ hoch.</p>
+</div>
+{% endif %}
+
+{% for section in sections %}
+<div class="list-card">
+    <div class="list-group finance-section collapsed" id="konto-{{ section.value }}" style="--accent: {{ section.color }};">
+        <div class="finance-section-header">
+        <button type="button" class="list-group-header" aria-expanded="false" aria-controls="konto-{{ section.value }}-inhalt">
+            <span class="dash-card-icon"><i class="bi {{ section.icon }}"></i></span>
+            <span class="finance-section-name">
+                <span class="list-group-title">{{ section.label }}</span>
+                <span class="list-group-count">{{ section.entries|length }}</span>
+                {% for balance in section.balances %}
+                <span class="list-row-sub">{% if balance.number %}{{ balance.name }} <span class="finance-number">{{ balance.number_display }}</span>{% else %}{% if balance.balance_at %}Zuletzt gezählt am {{ balance.balance_at|date:"d.m.Y" }}{% else %}Aus deinen Buchungen berechnet{% endif %}{% endif %}</span>
+                {% endfor %}
+            </span>
+            {% if section.balances %}
+            <span class="finance-section-balance">{{ section.balance|floatformat:"2g" }} €
+                {% if section.value != "bar" %}<span class="list-row-sub">Stand {{ section.balances.0.balance_at|date:"d.m.Y, H:i" }}</span>{% endif %}
+            </span>
+            {% endif %}
+            <i class="bi bi-chevron-down list-group-chevron"></i>
+        </button>
+        {% if section.page %}
+        <a href="{% url section.page %}" class="row-action-icon finance-section-link" title="{{ section.label }}-Seite öffnen" aria-label="{{ section.label }}-Seite öffnen"><i class="bi bi-arrow-right"></i></a>
+        {% endif %}
+        </div>
+        <div class="list-group-body" id="konto-{{ section.value }}-inhalt">
+            {% if section.entries %}
+            <div class="finance-section-totals">
+                <span>Einnahmen <strong>{{ section.total_einnahmen|floatformat:"2g" }} €</strong></span>
+                <span>Ausgaben <strong>{{ section.total_ausgaben|floatformat:"2g" }} €</strong></span>
+                {% if section.has_transfers %}<span>Umgebucht <strong>{{ section.total_transfers|floatformat:"2g" }} €</strong></span>{% endif %}
+                {% if section.value == "paypal" %}<span>Vom Konto eingezogen <strong>{{ section.from_bank|floatformat:"2g" }} €</strong></span>{% endif %}
+                {% for balance in section.balances %}{% if balance.credit_limit is not None %}<span>Limit <strong>{{ balance.credit_limit|floatformat:"2g" }} €</strong></span>{% endif %}{% endfor %}
+            </div>
+            {% include "finanzen/_entry_table.html" with entries=section.entries konto="alle" %}
+            {% elif section.value == "bar" %}
+            <p class="list-empty">Noch kein Bargeld erfasst. Gib auf der Bargeld-Seite an, wie viel du gerade hast.</p>
+            {% else %}
+            <p class="list-empty">Noch keine Umsätze. Lade sie unter „CSV importieren“ hoch.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<script>
+// Sections stay open or closed when the page is loaded again. base.html does the toggling.
+document.querySelectorAll('.list-group[id^="konto-"]').forEach(function (group) {
+    var header = group.querySelector('.list-group-header');
+    var key = 'finanzen-' + group.id;
+    if (localStorage.getItem(key) === 'open') group.classList.remove('collapsed');
+    function sync() {
+        header.setAttribute('aria-expanded', String(!group.classList.contains('collapsed')));
+    }
+    sync();
+    new MutationObserver(function () {
+        sync();
+        localStorage.setItem(key, group.classList.contains('collapsed') ? 'closed' : 'open');
+    }).observe(group, {attributes: true, attributeFilter: ['class']});
+});
+</script>
+{% endblock %}

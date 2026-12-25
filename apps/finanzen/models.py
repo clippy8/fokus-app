@@ -1,8 +1,18 @@
+import re
 from decimal import Decimal
 
 from django.conf import settings
 from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
+
+# "… Karte 401849XXXXXX1111": a transfer from the bank account to the credit card.
+CARD_TOP_UP_PATTERN = re.compile(r"Karte\d{6}X{6}\d{4}", re.IGNORECASE)
+# The same money on the card, and money paid out from it.
+CARD_BALANCE_TEXTS = {"einzahlung guthaben", "ueberweisung guthaben"}
+# Withdrawals and deposits: the bank's type for both is "Bargeldein-/auszahlung",
+# and the text says e.g. "BARGELDEINZAHLUNG KARTE 2 EINZAHLAUTOMAT …". The word
+# "Bargeld" alone isn't enough, people also write it on transfers.
+CASH_PATTERN = re.compile(r"bargeldein-/auszahlung|bar(geld)?(ein|aus)zahlung|bargeldabhebung|geldautomat", re.IGNORECASE)
 
 
 class FinanceEntry(models.Model):
@@ -15,6 +25,16 @@ class FinanceEntry(models.Model):
         (EINNAHMEN, "Einnahmen"),
     ]
 
+    GIRO = "giro"
+    VISA = "visa"
+    # Entries the user adds by hand; the bank's are imported.
+    CASH = "bar"
+    ACCOUNT_CHOICES = [
+        (GIRO, "Girokonto"),
+        (VISA, "Visakarte"),
+        (CASH, "Bargeld"),
+    ]
+
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="finance_entries")
     name = models.CharField(max_length=200, verbose_name="Name der Ausgabe")
     tag = models.CharField(max_length=100, blank=True)
@@ -23,11 +43,15 @@ class FinanceEntry(models.Model):
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES)
     created_at = models.DateTimeField(auto_now_add=True)
 
-    # Only set for entries imported from a bank export (see importer.py).
+    # Empty for PayPal, which has its own transaction types.
+    account = models.CharField(max_length=10, choices=ACCOUNT_CHOICES, blank=True, verbose_name="Konto")
+    # The following are only set for entries imported from a bank export (see importer.py).
     booking_date = models.DateField(null=True, blank=True, verbose_name="Buchungstag")
     value_date = models.DateField(null=True, blank=True, verbose_name="Wertstellung")
     transaction_type = models.CharField(max_length=50, blank=True, verbose_name="Umsatzart")
     booking_text = models.TextField(blank=True, verbose_name="Buchungstext")
+    # Part of the booking text, but without the bank's line breaks in the middle of words.
+    purpose = models.TextField(blank=True, verbose_name="Verwendungszweck")
     # What a card payment in a foreign currency cost there; `amount` is always in euros.
     original_amount = models.DecimalField(
         max_digits=10, decimal_places=2, null=True, blank=True, verbose_name="Betrag Ursprung"
@@ -35,6 +59,9 @@ class FinanceEntry(models.Model):
     original_currency = models.CharField(max_length=3, blank=True, verbose_name="Währung Ursprung")
     # Identifies the bank's transaction, even after the entry was edited.
     import_key = models.CharField(max_length=64, null=True, blank=True, editable=False)
+
+    # Set by balances.cash_entries() on the cash's side of a withdrawal or deposit.
+    mirrored_account = ""
 
     class Meta:
         ordering = ["-timestamp"]
@@ -44,6 +71,61 @@ class FinanceEntry(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.amount} €)"
+
+    @property
+    def signed_amount(self):
+        return self.amount if self.category == self.EINNAHMEN else -self.amount
+
+    @property
+    def is_card_transfer(self):
+        """Whether money only moved between the user's own account and credit card."""
+        if self.account == self.GIRO:
+            return bool(CARD_TOP_UP_PATTERN.search(re.sub(r"\s", "", self.booking_text)))
+        if self.account == self.VISA:
+            return self.booking_text.strip().casefold() in CARD_BALANCE_TEXTS
+        return False
+
+    @property
+    def is_cash_transfer(self):
+        """Whether this is the bank's side of a cash withdrawal or deposit."""
+        if self.account not in (self.GIRO, self.VISA):
+            return False
+        return bool(CASH_PATTERN.search(re.sub(r"\s", "", f"{self.transaction_type}|{self.booking_text}")))
+
+    @property
+    def is_transfer(self):
+        """Whether money only moved between the user's own accounts, card and cash."""
+        return bool(self.mirrored_account) or self.is_card_transfer or self.is_cash_transfer
+
+
+class AccountBalance(models.Model):
+    """The balance of an account or card, from the bank's "Finanzübersicht" export.
+    For the cash, it is the amount the user last counted (see balances.py)."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="account_balances")
+    account = models.CharField(max_length=10, choices=FinanceEntry.ACCOUNT_CHOICES, verbose_name="Konto")
+    number = models.CharField(max_length=34, verbose_name="IBAN oder Kartennummer")
+    name = models.CharField(max_length=100, verbose_name="Produkt")
+    balance = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Saldo (€)")
+    credit_limit = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True, verbose_name="Kartenlimit (€)"
+    )
+    balance_at = models.DateTimeField(verbose_name="Stand")
+
+    class Meta:
+        ordering = ["account", "name"]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "number"], name="unique_account_balance_per_user"),
+        ]
+
+    def __str__(self):
+        return f"{self.name} ({self.balance} €)"
+
+    @property
+    def number_display(self):
+        """In groups of four, with dots for the digits the bank leaves out."""
+        number = self.number.replace("X", "•") if self.account == FinanceEntry.VISA else self.number
+        return " ".join(number[i:i + 4] for i in range(0, len(number), 4))
 
 
 class DepotPosition(models.Model):

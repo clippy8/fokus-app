@@ -1,0 +1,39 @@
+{% extends "finanzen/_base.html" %}
+
+{% block title %}Bestand anpassen — Fokus App{% endblock %}
+
+{% block content %}
+<div class="form-page finance-form">
+    <a href="{% url 'finanzen:bar' %}" class="form-back"><i class="bi bi-arrow-left"></i> Zurück zum Bargeld</a>
+
+    <div class="form-card">
+        <div class="form-title-row">
+            <span class="form-title-icon" style="--accent: #c26a12;"><i class="bi bi-cash-stack"></i></span>
+            <div>
+                <h1>Bestand anpassen</h1>
+                <p>Zähle dein Bargeld und trage den Betrag ein. Spätere Einträge, Abhebungen und Einzahlungen werden darauf angerechnet.</p>
+            </div>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-grid">
+                <div class="form-field">
+                    <label for="{{ form.balance.id_for_label }}">{{ form.balance.label }}</label>
+                    <div class="finance-money">{{ form.balance }}<span aria-hidden="true">€</span></div>
+                    {% if form.balance.errors %}<div class="form-field-error" role="alert">{{ form.balance.errors|join:" " }}</div>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="{{ form.balance_at.id_for_label }}">{{ form.balance_at.label }}</label>
+                    {{ form.balance_at }}
+                    {% if form.balance_at.errors %}<div class="form-field-error" role="alert">{{ form.balance_at.errors|join:" " }}</div>{% endif %}
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit"><i class="bi bi-check-lg"></i> Speichern</button>
+                <a href="{% url 'finanzen:bar' %}" role="button" class="secondary">Abbrechen</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -6,6 +6,10 @@ app_name = "finanzen"
 
 urlpatterns = [
     path("", views.finance_list, name="list"),
+    path("giro/", views.finance_giro, name="giro"),
+    path("visa/", views.finance_visa, name="visa"),
+    path("bargeld/", views.finance_cash, name="bar"),
+    path("bargeld/bestand/", views.finance_cash_count, name="bar-count"),
     path("add/", views.finance_add, name="add"),
     path("paypal/", views.paypal_history, name="paypal"),
     path("quelle/<int:pk>/", views.finance_source, name="source"),

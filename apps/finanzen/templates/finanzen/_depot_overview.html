@@ -1,40 +1,37 @@
-<div class="grid">
-    <article>
-        <h3>Depotwert</h3>
-        <p>{{ total|floatformat:"2g" }} €</p>
-    </article>
-    <article>
-        <h3>Veränderung zum Vortag</h3>
-        <p class="{% if day_change > 0 %}depot-gain{% elif day_change < 0 %}depot-loss{% endif %}">
+<dl class="finance-stats">
+    <div>
+        <dt>Depotwert</dt>
+        <dd>{{ total|floatformat:"2g" }} €</dd>
+    </div>
+    <div>
+        <dt>Veränderung zum Vortag</dt>
+        <dd class="{% if day_change > 0 %}depot-gain{% elif day_change < 0 %}depot-loss{% endif %}">
             {% if day_change > 0 %}+{% endif %}{{ day_change|floatformat:"2g" }} €
-            ({% if day_change > 0 %}+{% endif %}{{ day_change_pct|floatformat:2 }} %)
-        </p>
-    </article>
-    <article>
-        <h3>Veränderung zum Kauf</h3>
+            <small>{% if day_change > 0 %}+{% endif %}{{ day_change_pct|floatformat:2 }} %</small>
+        </dd>
+    </div>
+    <div>
+        <dt>Veränderung zum Kauf</dt>
         {% if has_gain %}
-        <p class="{% if gain > 0 %}depot-gain{% elif gain < 0 %}depot-loss{% endif %}">
+        <dd class="{% if gain > 0 %}depot-gain{% elif gain < 0 %}depot-loss{% endif %}">
             {% if gain > 0 %}+{% endif %}{{ gain|floatformat:"2g" }} €
-            {% if gain_pct is not None %}({% if gain > 0 %}+{% endif %}{{ gain_pct|floatformat:2 }} %){% endif %}
-        </p>
+            {% if gain_pct is not None %}<small>{% if gain > 0 %}+{% endif %}{{ gain_pct|floatformat:2 }} %</small>{% endif %}
+        </dd>
         {% else %}
-        <p>–</p>
+        <dd>–</dd>
         {% endif %}
         {% if without_purchase_price %}
-        <small>{{ without_purchase_price }} Position{{ without_purchase_price|pluralize:"en" }} ohne Kaufkurs nicht eingerechnet</small>
+        <dd class="finance-stat-note">{{ without_purchase_price }} Position{{ without_purchase_price|pluralize:"en" }} ohne Kaufkurs nicht eingerechnet</dd>
         {% endif %}
-    </article>
-</div>
+    </div>
+</dl>
 
 {% if price_failed %}
-<p class="depot-notice" role="status">
-    <i class="bi bi-exclamation-triangle"></i>
-    Nicht alle Kurse konnten aktualisiert werden. Betroffene Werte zeigen den letzten bekannten Kurs.
-</p>
+<p class="finance-note is-warning" role="status"><i class="bi bi-exclamation-triangle"></i> <span>Nicht alle Kurse konnten aktualisiert werden. Betroffene Werte zeigen den letzten bekannten Kurs.</span></p>
 {% endif %}
 
+{% if positions %}
 <div class="list-card depot-card">
-    {% if positions %}
     <table class="list-table depot-table">
         <thead>
             <tr>
@@ -53,12 +50,12 @@
             <tr>
                 <td>
                     <span class="list-row-title">{{ position.name }}</span>
-                    <div class="list-row-sub">{% if position.type_label %}{{ position.type_label }} · {% endif %}{{ position.wkn }}</div>
+                    <div class="list-row-sub">{% if position.type_label %}<span class="pill pill-neutral">{{ position.type_label }}</span> {% endif %}{{ position.wkn }}</div>
                 </td>
                 <td>{{ position.quantity_display }}{% if position.is_percent %} €{% endif %}</td>
                 <td>
                     {% if position.purchase_price is None %}
-                    <a href="{% url 'finanzen:depot-edit' pk=position.pk %}">eintragen</a>
+                    <a href="{% url 'finanzen:depot-edit' pk=position.pk %}" class="depot-missing"><i class="bi bi-plus-lg"></i> eintragen</a>
                     {% else %}
                     {{ position.purchase_price_display }} {% if position.is_percent %}%{% else %}€{% endif %}
                     {% endif %}
@@ -96,7 +93,10 @@
             {% endfor %}
         </tbody>
     </table>
-    {% else %}
-    <p class="list-empty">Noch keine Wertpapiere. Füge eins über WKN, ISIN oder Name hinzu, der Rest wird automatisch abgerufen.</p>
-    {% endif %}
 </div>
+{% else %}
+<div class="list-card finance-empty">
+    <i class="bi bi-graph-up"></i>
+    <p>Noch keine Wertpapiere. Füge eins über WKN, ISIN oder Name hinzu, der Rest wird automatisch abgerufen.</p>
+</div>
+{% endif %}

@@ -1,0 +1,100 @@
+{% extends "finanzen/_base.html" %}
+
+{% block title %}Buchungen exportieren — Fokus App{% endblock %}
+
+{% block content %}
+<div class="form-page finance-form">
+    <a href="{% url 'finanzen:list' %}" class="form-back"><i class="bi bi-arrow-left"></i> Zurück zur Übersicht</a>
+
+    <div class="form-card">
+        <div class="form-title-row">
+            <span class="form-title-icon" style="--accent: #178a4c;"><i class="bi bi-download"></i></span>
+            <div>
+                <h1>Buchungen exportieren</h1>
+                <p>Als CSV-Datei, zum Beispiel für eine Tabellenkalkulation.</p>
+            </div>
+        </div>
+
+        {% if form.non_field_errors %}<p class="finance-note is-error" role="alert"><i class="bi bi-exclamation-circle"></i> <span>{{ form.non_field_errors|join:" " }}</span></p>{% endif %}
+
+        <form method="get">
+            <div class="form-section">
+                <div class="form-field">
+                    <label for="{{ form.konto.id_for_label }}">{{ form.konto.label }}</label>
+                    {{ form.konto }}
+                    {% if form.konto.errors %}<div class="form-field-error" role="alert">{{ form.konto.errors|join:" " }}</div>{% endif %}
+                </div>
+            </div>
+            <div class="form-section">
+                <div class="finance-periods" role="group" aria-label="Zeitraum">
+                    <button type="button" data-period="all">Gesamter Zeitraum</button>
+                    <button type="button" data-period="month">Dieser Monat</button>
+                    <button type="button" data-period="last-month">Letzter Monat</button>
+                    <button type="button" data-period="year">Dieses Jahr</button>
+                    <button type="button" data-period="last-year">Letztes Jahr</button>
+                </div>
+                <div class="form-grid">
+                <div class="form-field">
+                    <label for="{{ form.von.id_for_label }}">{{ form.von.label }}</label>
+                    {{ form.von }}
+                    {% if form.von.errors %}<div class="form-field-error" role="alert">{{ form.von.errors|join:" " }}</div>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="{{ form.bis.id_for_label }}">{{ form.bis.label }}</label>
+                    {{ form.bis }}
+                    {% if form.bis.errors %}<div class="form-field-error" role="alert">{{ form.bis.errors|join:" " }}</div>{% endif %}
+                </div>
+                </div>
+                <small>Ein leeres Feld bedeutet: ohne Grenze. Es zählt der Tag des Umsatzes, der auch in den Listen steht.</small>
+            </div>
+            <div class="form-actions">
+                <button type="submit"><i class="bi bi-download"></i> CSV exportieren</button>
+                <a href="{% url 'finanzen:list' %}" role="button" class="secondary">Abbrechen</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+(function () {
+    var from = document.getElementById('id_von'), to = document.getElementById('id_bis');
+    var now = new Date(), year = now.getFullYear(), month = now.getMonth();
+    // Day 0 is the last day of the previous month.
+    var periods = {
+        'all': null,
+        'month': [new Date(year, month, 1), new Date(year, month + 1, 0)],
+        'last-month': [new Date(year, month - 1, 1), new Date(year, month, 0)],
+        'year': [new Date(year, 0, 1), new Date(year, 11, 31)],
+        'last-year': [new Date(year - 1, 0, 1), new Date(year - 1, 11, 31)],
+    };
+    function iso(date) {
+        // Not toISOString(): it converts to UTC, which is the day before.
+        return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+            .map(function (part) { return String(part).padStart(2, '0'); }).join('-');
+    }
+    var buttons = document.querySelectorAll('[data-period]');
+    function dates(button) {
+        var period = periods[button.dataset.period];
+        return period ? period.map(iso) : ['', ''];
+    }
+    // Marks the preset that matches the two fields, also after they were edited by hand.
+    function mark() {
+        buttons.forEach(function (button) {
+            var range = dates(button);
+            button.setAttribute('aria-pressed', String(from.value === range[0] && to.value === range[1]));
+        });
+    }
+    buttons.forEach(function (button) {
+        button.addEventListener('click', function () {
+            var range = dates(button);
+            from.value = range[0];
+            to.value = range[1];
+            mark();
+        });
+    });
+    from.addEventListener('input', mark);
+    to.addEventListener('input', mark);
+    mark();
+})();
+</script>
+{% endblock %}

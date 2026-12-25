@@ -1,12 +1,18 @@
 from django.contrib import admin
 
-from .models import DepotPosition, FinanceEntry
+from .models import AccountBalance, DepotPosition, FinanceEntry
 
 
 @admin.register(FinanceEntry)
 class FinanceEntryAdmin(admin.ModelAdmin):
-    list_display = ("user", "timestamp", "name", "tag", "category", "amount")
-    list_filter = ("user", "category")
+    list_display = ("user", "timestamp", "name", "tag", "account", "category", "amount")
+    list_filter = ("user", "account", "category")
+
+
+@admin.register(AccountBalance)
+class AccountBalanceAdmin(admin.ModelAdmin):
+    list_display = ("user", "account", "name", "number", "balance", "balance_at")
+    list_filter = ("user", "account")
 
 
 @admin.register(DepotPosition)

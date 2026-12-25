@@ -6,7 +6,7 @@
     <li>
         <button type="button" class="depot-suggestion" data-wkn="{{ instrument.wkn }}">
             <span class="media-lookup-title">{{ instrument.name }}</span>
-            <span class="media-lookup-sub">{{ instrument.type_label }} · WKN {{ instrument.wkn }}{% if instrument.isin %} · ISIN {{ instrument.isin }}{% endif %}</span>
+            <span class="media-lookup-sub">{% if instrument.type_label %}<span class="pill pill-neutral">{{ instrument.type_label }}</span> {% endif %}WKN {{ instrument.wkn }}{% if instrument.isin %}, ISIN {{ instrument.isin }}{% endif %}</span>
         </button>
     </li>
     {% endfor %}

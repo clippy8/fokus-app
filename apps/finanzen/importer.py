@@ -1,24 +1,39 @@
-"""Imports the CSV exports of a bank account or credit card (Commerzbank formats)
-and of PayPal (see paypal.py)."""
+"""Imports the CSV exports of the bank (Commerzbank) and of PayPal (see paypal.py).
+
+The columns tell what a file is:
+- bank account (Girokonto): "Umsatzart", "Wertstellung", …
+- credit card (Visakarte): "Belastete Kreditkarte"
+- overview of all accounts (Finanzübersicht) with their balances: "Saldenwährung"
+- PayPal: "Transaktionscode"
+"""
 
 import csv
 import hashlib
 import io
 import re
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from datetime import datetime, time
 from decimal import Decimal
 
+from django.db import transaction
 from django.utils import timezone
 
 from . import paypal
-from .models import FinanceEntry
+from .models import AccountBalance, FinanceEntry
 
 ACCOUNT_COLUMNS = ["Buchungstag", "Wertstellung", "Umsatzart", "Buchungstext", "Betrag"]
 CARD_COLUMNS = ["Buchungstag", "Umsatz", "Buchungstext", "Betrag"]
 CARD_MARKER = "Belastete Kreditkarte"  # only card exports have this column
 CARD_TRANSACTION_TYPE = "Kreditkarte"
+OVERVIEW_COLUMNS = ["Produkt", "IBAN", "Kartennummer", "Saldo", "Saldenwährung", "Aktueller Stand"]
+OVERVIEW_MARKER = "Saldenwährung"
+
+# What a file contains. The first two are also the accounts of the entries.
+GIRO = FinanceEntry.GIRO
+VISA = FinanceEntry.VISA
+OVERVIEW = "overview"
+PAYPAL = "paypal"
 
 # PayPal has two reports. The activity report has "Typ", "Status" and "Auswirkung
 # auf Guthaben"; the statement has "Beschreibung" and lists only what changed the
@@ -52,7 +67,22 @@ class ImportResult:
     duplicates: int = 0
     pending: int = 0
     foreign_currency: int = 0
-    is_paypal: bool = False
+    unknown_accounts: int = 0  # in the overview: neither bank account nor card
+
+    def add(self, other):
+        for field in fields(self):
+            setattr(self, field.name, getattr(self, field.name) + getattr(other, field.name))
+
+
+def _detect_format(header):
+    """Returns (format, required columns)."""
+    if PAYPAL_MARKER in header:
+        return PAYPAL, PAYPAL_ACTIVITY_COLUMNS if "Typ" in header else PAYPAL_STATEMENT_COLUMNS
+    if OVERVIEW_MARKER in header:
+        return OVERVIEW, OVERVIEW_COLUMNS
+    if CARD_MARKER in header:
+        return VISA, CARD_COLUMNS
+    return GIRO, ACCOUNT_COLUMNS
 
 
 def _decode(data):
@@ -63,24 +93,23 @@ def _decode(data):
 
 
 def _read_rows(data):
-    """Yields (line number, {column: value}) for each non-empty row."""
+    """Returns (format, [(line number, {column: value}) for each non-empty row])."""
     text = _decode(data)
     header_line = text.split("\n", 1)[0]
     delimiter = max(";,\t", key=header_line.count)
     reader = csv.reader(io.StringIO(text, newline=""), delimiter=delimiter)
     try:
         header = [column.strip() for column in next(reader, [])]
-        if PAYPAL_MARKER in header:
-            required = PAYPAL_ACTIVITY_COLUMNS if "Typ" in header else PAYPAL_STATEMENT_COLUMNS
-        else:
-            required = CARD_COLUMNS if CARD_MARKER in header else ACCOUNT_COLUMNS
+        file_format, required = _detect_format(header)
         missing = [column for column in required if column not in header]
         if missing:
             raise ImportFileError(f"In der Datei fehlen diese Spalten: {', '.join(missing)}.")
+        rows = []
         for values in reader:
             if any(value.strip() for value in values):
                 padded = values + [""] * (len(header) - len(values))
-                yield reader.line_num, {k: v.strip() for k, v in zip(header, padded)}
+                rows.append((reader.line_num, {k: v.strip() for k, v in zip(header, padded)}))
+        return file_format, rows
     except csv.Error:
         raise ImportFileError("Die Datei ist keine lesbare CSV-Datei.")
 
@@ -124,6 +153,7 @@ def _build_card_entry(user, row, line):
         amount=abs(amount),
         timestamp=timezone.make_aware(datetime.combine(purchase_date, time.min)),
         category=FinanceEntry.EINNAHMEN if amount > 0 else FinanceEntry.AUSGABEN,
+        account=VISA,
         booking_date=booking_date,
         transaction_type=CARD_TRANSACTION_TYPE,
         booking_text=text,
@@ -148,10 +178,12 @@ def _build_account_entry(user, row, line):
         amount=abs(amount),
         timestamp=_timestamp(text, booking_date),
         category=FinanceEntry.EINNAHMEN if amount > 0 else FinanceEntry.AUSGABEN,
+        account=GIRO,
         booking_date=booking_date,
         value_date=value_date,
         transaction_type=row["Umsatzart"][:50],
         booking_text=text,
+        purpose=row.get("Verwendungszweck", ""),
     ), (booking_date, value_date, row["Umsatzart"], text, amount, row.get("IBAN Kontoinhaber", ""))
 
 
@@ -237,7 +269,7 @@ def _collect_paypal(user, rows, result):
     return entries
 
 
-def _collect_bank(user, rows, result):
+def _collect_bank(user, rows, result, build_entry):
     """Returns {import key: entry} for the export of a bank account or card."""
     entries = {}
     occurrences = Counter()
@@ -250,7 +282,6 @@ def _collect_bank(user, rows, result):
         if row.get("Währung", "") not in ("", "EUR"):
             result.foreign_currency += 1
             continue
-        build_entry = _build_card_entry if CARD_MARKER in row else _build_account_entry
         # The identity must stay the same between versions, or known transactions are imported again.
         entry, identity = build_entry(user, row, line)
         # Numbering equal rows keeps bookings that really happened twice.
@@ -260,14 +291,63 @@ def _collect_bank(user, rows, result):
     return entries
 
 
-def import_transactions(user, data):
-    """Creates an entry per booked transaction that wasn't imported before.
-    Raises ImportFileError, in which case nothing is imported."""
+def _import_overview(user, rows, result):
+    """Stores the balance of each account. An older overview changes nothing."""
+    for line, row in rows:
+        # A card names the bank account it is settled with, but has no IBAN of its own.
+        account = VISA if row["Kartennummer"] else GIRO
+        number = (row["Kartennummer"] or row["IBAN"]).replace(" ", "")
+        if not number:
+            result.unknown_accounts += 1
+            continue
+        if row["Saldenwährung"] != "EUR":
+            result.foreign_currency += 1
+            continue
+        try:
+            balance_at = timezone.make_aware(datetime.strptime(row["Aktueller Stand"], "%d.%m.%Y %H:%M"))
+        except ValueError:
+            raise ImportFileError(
+                f"Zeile {line}: „{row['Aktueller Stand']}“ ist kein gültiger Zeitpunkt (TT.MM.JJJJ HH:MM)."
+            )
+        limit = row.get("Kartenkontolimit in EUR", "")
+        values = {
+            "account": account,
+            "name": row["Produkt"][:100],
+            "balance": _parse_amount(row["Saldo"], line),
+            "credit_limit": _parse_amount(limit, line) if limit else None,
+            "balance_at": balance_at,
+        }
+        known = AccountBalance.objects.filter(user=user, number=number[:34]).first()
+        if known and known.balance_at >= balance_at:
+            result.duplicates += 1
+            continue
+        AccountBalance.objects.update_or_create(user=user, number=number[:34], defaults=values)
+        result.created += 1
+
+
+def _complete_known_entries(user, entries):
+    """Fills in what earlier versions of the import didn't store."""
+    incomplete = []
+    for known in FinanceEntry.objects.filter(user=user, purpose="").exclude(import_key=None):
+        entry = entries.get(known.import_key)
+        if entry and entry.purpose:
+            known.purpose = entry.purpose
+            incomplete.append(known)
+    FinanceEntry.objects.bulk_update(incomplete, ["purpose"], batch_size=200)
+
+
+def _import_file(user, data):
+    """Returns (format, ImportResult)."""
     result = ImportResult()
-    rows = list(_read_rows(data))
-    result.is_paypal = bool(rows) and PAYPAL_MARKER in rows[0][1]
-    collect = _collect_paypal if result.is_paypal else _collect_bank
-    entries = collect(user, rows, result)
+    file_format, rows = _read_rows(data)
+    if file_format == OVERVIEW:
+        _import_overview(user, rows, result)
+        return file_format, result
+    if file_format == PAYPAL:
+        entries = _collect_paypal(user, rows, result)
+    else:
+        build_entry = _build_card_entry if file_format == VISA else _build_account_entry
+        entries = _collect_bank(user, rows, result, build_entry)
 
     known = set(
         FinanceEntry.objects.filter(user=user).exclude(import_key=None).values_list("import_key", flat=True)
@@ -275,8 +355,24 @@ def import_transactions(user, data):
     new = [entry for key, entry in entries.items() if key not in known]
     # ignore_conflicts: the same file may be submitted twice at once.
     FinanceEntry.objects.bulk_create(new, ignore_conflicts=True)
+    _complete_known_entries(user, entries)
     # A PayPal transfer that comes with a payment isn't a transaction of its own to the user.
     companions = {paypal.transfer_key(key) for key in entries}
     result.created = sum(entry.import_key not in companions for entry in new)
     result.duplicates = len(entries.keys() - companions) - result.created
-    return result
+    return file_format, result
+
+
+@transaction.atomic
+def import_files(user, files):
+    """Imports what isn't known yet from (name, content) pairs of any format and
+    returns {format: ImportResult}. Raises ImportFileError, in which case nothing
+    is imported from any file."""
+    results = {}
+    for name, data in files:
+        try:
+            file_format, result = _import_file(user, data)
+        except ImportFileError as error:
+            raise ImportFileError(f"{name}: {error}" if len(files) > 1 else str(error))
+        results.setdefault(file_format, ImportResult()).add(result)
+    return results
