@@ -4018,6 +4018,92 @@ button.card-save:focus-visible {
     transform: translateY(-50%);
 }
 
+/* Balance history. The line colors are checked for contrast on --surface. */
+.balance-chart,
+.balance-chart:last-child { --chart-line: #2156c9; margin-bottom: 1.5rem; }
+.balance-chart--giro { --chart-line: #178a4c; }
+.balance-chart--visa { --chart-line: #8b5cf6; }
+.balance-chart--bar { --chart-line: #c26a12; }
+:root[data-theme="dark"] .balance-chart { --chart-line: #4a7fe0; }
+:root[data-theme="dark"] .balance-chart--giro { --chart-line: #2f9e63; }
+:root[data-theme="dark"] .balance-chart--visa { --chart-line: #8f6df2; }
+:root[data-theme="dark"] .balance-chart--bar { --chart-line: #c9762a; }
+
+.balance-chart-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.finance-main .balance-chart-head .finance-periods {
+    margin: 0;
+}
+
+.balance-chart h2 {
+    margin: 0;
+    font-family: "Inter", sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ink-950);
+}
+
+.balance-chart-change {
+    margin: 0.15rem 0 0;
+    font-size: 0.85rem;
+    color: var(--pico-muted-color);
+    font-variant-numeric: tabular-nums;
+}
+
+.balance-chart-table {
+    margin: 1rem 0 0;
+    padding: 0;
+    border: 0;
+}
+
+.balance-chart-table summary {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--pico-muted-color);
+}
+
+.balance-chart-table .list-table {
+    margin-top: 0.5rem;
+}
+
+.balance-chart-table th,
+.balance-chart-table td {
+    padding-inline: 0.5rem;
+    background: transparent;
+}
+
+.balance-chart-table td {
+    white-space: nowrap;
+}
+
+@media (max-width: 576px) {
+    .balance-chart-table .list-table {
+        font-size: 0.8rem;
+    }
+
+    .balance-chart-table th,
+    .balance-chart-table td {
+        padding-inline: 0.15rem;
+    }
+}
+
+.balance-chart-table th:not(:first-child),
+.balance-chart-table td:not(:first-child) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.balance-chart > .finance-note {
+    margin: 0.9rem 0 0;
+}
+
 /* Entry lists. Fixed columns line up across the tables of a page. */
 .finance-table {
     table-layout: fixed;

@@ -24,6 +24,8 @@
 </div>
 {% endif %}
 
+{% include "finanzen/_balance_chart.html" %}
+
 {% for section in sections %}
 <div class="list-card">
     <div class="list-group finance-section collapsed" id="konto-{{ section.value }}" style="--accent: {{ section.color }};">

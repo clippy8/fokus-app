@@ -1,0 +1,37 @@
+{% load static %}{# How the balance developed; `chart` comes from balances.build_chart(). #}
+{% if chart %}
+<section class="dash-card balance-chart balance-chart--{{ chart.account }}" aria-label="Verlauf des Kontostands">
+    <div class="balance-chart-head">
+        <div>
+            <h2>{% if chart.account == "gesamt" %}Verlauf aller Konten{% else %}Verlauf{% endif %}</h2>
+            <p class="balance-chart-change" aria-live="polite"></p>
+        </div>
+        <div class="finance-periods" role="group" aria-label="Zeitraum">
+            <button type="button" data-months="1">1 Monat</button>
+            <button type="button" data-months="3">3 Monate</button>
+            <button type="button" data-months="12">1 Jahr</button>
+            <button type="button" data-months="0">Gesamt</button>
+        </div>
+    </div>
+    <div class="chart-canvas-wrap is-lg"><canvas role="img" aria-label="Liniendiagramm des Kontostands. Die Werte stehen in der Tabelle darunter."></canvas></div>
+    <details class="balance-chart-table">
+        <summary>Monatswerte als Tabelle</summary>
+        <table class="list-table">
+            <thead><tr><th>Monat</th><th>Stand am Monatsende</th><th>Veränderung</th></tr></thead>
+            <tbody>
+                {% for row in chart.months %}
+                <tr>
+                    <td>{{ row.month|date:"M Y" }}</td>
+                    <td>{{ row.balance|floatformat:"2g" }} €</td>
+                    <td class="{% if row.change > 0 %}depot-gain{% elif row.change < 0 %}depot-loss{% endif %}">{% if row.change is None %}–{% else %}{% if row.change > 0 %}+{% endif %}{{ row.change|floatformat:"2g" }} €{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </details>
+    <p class="finance-note"><i class="bi bi-info-circle"></i> <span>{% if chart.known_at %}Zurückgerechnet vom Stand am {{ chart.known_at|date:"d.m.Y" }}. {% endif %}Buchungen, die im Import fehlen, verschieben den Verlauf.{% if chart.account == "bar" or chart.has_cash %} Wie viel Bargeld am Anfang da war, ist aus späteren Einzahlungen und Ausgaben geschätzt.{% endif %}{% if chart.account == "gesamt" %} PayPal und Depot sind nicht enthalten.{% endif %}</span></p>
+    {{ chart.points|json_script:"balance-chart-data" }}
+</section>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="{% static 'js/balance_chart.js' %}"></script>
+{% endif %}

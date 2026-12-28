@@ -13,7 +13,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from . import paypal, quotes
-from .balances import build_balance_histories
+from .balances import build_balance_histories, build_chart
 from .models import AccountBalance, DepotPosition, FinanceEntry
 
 
@@ -171,6 +171,40 @@ class FinanceViewTests(TestCase):
             [(day.day, balance) for day, balance in build_balance_histories(self.user)["giro"]],
             [(4, 80), (5, 50), (9, 100), (11, 90)],
         )
+
+    def test_chart_with_card_top_ups(self):
+        for account, balance in (("giro", 300), ("visa", 160)):
+            AccountBalance.objects.create(
+                user=self.user, account=account, number=account, name=account, balance=balance,
+                balance_at=timezone.make_aware(datetime(2026, 2, 25)),
+            )
+
+        def top_up(amount, day):
+            self.bank_cash_entry(
+                amount, "ausgaben", f"Karte 401849XXXXXX1111 {day}", day, transaction_type="Überweisung"
+            )
+
+        def card(amount, category, day, text):
+            self.bank_cash_entry(
+                amount, category, text, day, account="visa", transaction_type="Kreditkarte", import_key=f"{day}",
+            )
+
+        card(10, "ausgaben", 2, "Shop")
+        top_up(50, 5)
+        card(50, "einnahmen", 7, "Einzahlung Guthaben")
+        top_up(100, 20)  # the card's side of it wasn't imported
+        self.assertEqual(
+            [(day.day, balance) for day, balance in build_balance_histories(self.user)["visa"]],
+            [(1, 20), (2, 10), (7, 60), (20, 160)],
+        )
+        chart = build_chart(self.user, list(FinanceEntry.objects.filter(user=self.user)))
+        # It begins when both accounts are known, and top-ups don't change the total.
+        self.assertEqual({p["balance"] for p in chart["points"]}, {460.0})
+        self.assertEqual(chart["points"][0]["day"], "2026-02-04")
+        for page in ("list", "giro", "visa"):
+            self.assertContains(self.client.get(reverse(f"finanzen:{page}")), "balance-chart-data")
+        self.assertNotContains(self.client.get(reverse("finanzen:bar")), "balance-chart-data")
+        self.assertEqual(FinanceEntry.objects.count(), 4)
 
     def test_cannot_edit_other_users_entry(self):
         entry = FinanceEntry.objects.create(

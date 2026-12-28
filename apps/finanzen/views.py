@@ -8,7 +8,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from . import importer, paypal
-from .balances import CASH_NUMBER, cash_balance, cash_count, cash_entries
+from .balances import CASH_NUMBER, build_chart, cash_balance, cash_count, cash_entries
 from .exporter import csv_response
 from .forms import (
     CashCountForm, DepotPositionEditForm, DepotPositionForm, FinanceEntryForm, FinanceExportForm, FinanceImportForm,
@@ -128,11 +128,13 @@ def finance_list(request):
         "sections": sections,
         "balances": balances,
         "total_balance": sum((b.balance for b in balances), Decimal(0)),
+        "chart": build_chart(request.user, all_entries),
     })
 
 
 def _render_account(request, account):
-    entries = _account_entries(_linked_entries(request.user), account)
+    all_entries = _linked_entries(request.user)
+    entries = _account_entries(all_entries, account)
     groups = _group_entries(entries)
     context = {
         "account": account,
@@ -145,6 +147,7 @@ def _render_account(request, account):
             for value, items in groups.items() if items
         ],
         "balances": _account_balances(request.user, account, entries),
+        "chart": build_chart(request.user, all_entries, account),
         **_totals(groups),
     }
     return render(request, "finanzen/account.html", context)
