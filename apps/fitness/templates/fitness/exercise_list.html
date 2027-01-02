@@ -51,7 +51,7 @@
                         </td>
                         <td>
                             <span class="list-row-title">
-                                {{ exercise.name }}
+                                <a href="{% url 'fitness:exercise-history' pk=exercise.pk %}" class="list-row-title">{{ exercise.name }}</a>
                                 {% if exercise.is_global %}<i class="bi bi-globe2" style="color: var(--pico-muted-color); font-size: 0.8rem;" title="Für alle Nutzer sichtbar"></i>{% endif %}
                             </span>
                             {% if exercise.equipment_number or exercise.comment %}
@@ -79,7 +79,7 @@
                         <td>{{ exercise.planned_count }}</td>
                         <td class="list-row-actions">
                             <div class="row-actions">
-                                <a href="{% url 'fitness:exercise-history' pk=exercise.pk %}" class="row-action-icon" title="Verlauf" aria-label="Verlauf"><i class="bi bi-clock-history"></i></a>
+                                <a href="{% url 'fitness:exercise-history' pk=exercise.pk %}" class="row-action-icon" title="Verlauf" aria-label="Verlauf"><i class="bi bi-graph-up"></i></a>
                                 {% if exercise.user_id == request.user.id %}
                                 <a href="{% url 'fitness:exercise-edit' pk=exercise.pk %}" class="row-action-icon" title="Bearbeiten" aria-label="Bearbeiten"><i class="bi bi-pencil"></i></a>
                                 <form method="post" action="{% url 'fitness:exercise-deactivate' pk=exercise.pk %}">
@@ -128,7 +128,7 @@
                                 {% endif %}
                             </span>
                         </td>
-                        <td><span class="list-row-title">{{ exercise.name }}</span></td>
+                        <td><span class="list-row-title"><a href="{% url 'fitness:exercise-history' pk=exercise.pk %}" class="list-row-title">{{ exercise.name }}</a></span></td>
                         <td>
                             {% for category in exercise.categories.all %}
                             <span class="pill pill-neutral">{{ category.name }}</span>
@@ -139,7 +139,7 @@
                         <td>{{ exercise.planned_count }}</td>
                         <td class="list-row-actions">
                             <div class="row-actions">
-                                <a href="{% url 'fitness:exercise-history' pk=exercise.pk %}" class="row-action-icon" title="Verlauf" aria-label="Verlauf"><i class="bi bi-clock-history"></i></a>
+                                <a href="{% url 'fitness:exercise-history' pk=exercise.pk %}" class="row-action-icon" title="Verlauf" aria-label="Verlauf"><i class="bi bi-graph-up"></i></a>
                                 <a href="{% url 'fitness:exercise-edit' pk=exercise.pk %}" class="row-action-icon" title="Bearbeiten" aria-label="Bearbeiten"><i class="bi bi-pencil"></i></a>
                             </div>
                         </td>

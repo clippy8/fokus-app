@@ -4795,3 +4795,219 @@ button.card-save:focus-visible {
         min-width: 11rem;
     }
 }
+
+/* Fitness: Verlauf einer Übung */
+.exercise-history {
+    --exercise-accent: #178a4c;
+    font-family: "Inter", sans-serif;
+    padding-top: 1.25rem;
+}
+
+:root[data-theme="dark"] .exercise-history { --exercise-accent: #2f9e63; }
+
+.exercise-back {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--pico-muted-color);
+    text-decoration: none;
+}
+
+.exercise-back:hover { color: var(--ink-950); }
+
+.exercise-hero {
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+    margin: 0.75rem 0 1.5rem;
+    padding: 0;
+}
+
+.exercise-hero-image {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 84px;
+    height: 84px;
+    overflow: hidden;
+    border: 1px solid var(--sb-border);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--exercise-accent);
+    font-size: 1.8rem;
+}
+
+/* Die Übungsbilder haben einen weißen Hintergrund. */
+.exercise-hero-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #fff;
+}
+
+.exercise-hero h1 {
+    margin: 0 0 0.45rem;
+    font-family: inherit;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: var(--ink-950);
+}
+
+.exercise-hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.82rem;
+    color: var(--pico-muted-color);
+}
+
+.exercise-stats {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr 1fr;
+    margin: 0 0 1.5rem;
+    border: 1px solid var(--sb-border);
+    border-radius: 14px;
+    background: var(--surface);
+}
+
+.exercise-stats > div { padding: 1.1rem 1.4rem; }
+.exercise-stats > div + div { border-left: 1px solid var(--sb-border); }
+
+.exercise-stats dt {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--pico-muted-color);
+}
+
+.exercise-stats dd {
+    margin: 0.2rem 0 0;
+    padding: 0;
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    color: var(--ink-950);
+}
+
+.exercise-stats .is-main dd:not(.exercise-stat-note) { font-size: 2rem; line-height: 1.1; }
+
+.exercise-stats dd small {
+    font-size: 0.85rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--pico-muted-color);
+}
+
+.exercise-stats dd.exercise-stat-note {
+    font-size: 0.8rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--pico-muted-color);
+}
+
+.exercise-history .exercise-chart { margin-bottom: 1.5rem; }
+
+.exercise-chart h2 {
+    margin: 0 0 1rem;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ink-950);
+}
+
+.exercise-days {
+    width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.exercise-days th,
+.exercise-days td {
+    padding: 0.8rem 1.4rem;
+    border: 0;
+    background: none;
+    text-align: left;
+    vertical-align: middle;
+}
+
+.exercise-days th {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--pico-muted-color);
+}
+
+.exercise-days tbody tr { border-top: 1px solid var(--sb-border); }
+.exercise-days tbody tr:hover { background: var(--sb-hover); }
+
+.exercise-day-date { white-space: nowrap; }
+
+.exercise-day-date a {
+    font-weight: 500;
+    color: var(--ink-950);
+    text-decoration: none;
+}
+
+.exercise-day-date a:hover { text-decoration: underline; }
+
+.exercise-day-sets { color: var(--pico-muted-color); }
+.exercise-day-total { width: 26%; white-space: nowrap; color: var(--ink-950); }
+.exercise-day-total .bi-trophy-fill { margin-left: 0.3rem; font-size: 0.8rem; color: var(--ember-500); }
+
+.exercise-day-bar {
+    display: block;
+    height: 4px;
+    margin-top: 0.4rem;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--sb-border);
+}
+
+.exercise-day-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--exercise-accent);
+}
+
+.exercise-day-change { white-space: nowrap; color: var(--pico-muted-color); }
+.exercise-day-change.is-up { font-weight: 600; color: #178a4c; }
+:root[data-theme="dark"] .exercise-day-change.is-up { color: #4ade80; }
+
+@media (max-width: 768px) {
+    .exercise-hero-image { width: 64px; height: 64px; }
+    .exercise-hero h1 { font-size: 1.25rem; }
+
+    .exercise-stats { grid-template-columns: repeat(3, 1fr); }
+    .exercise-stats > div { padding: 0.8rem 0.75rem; }
+    .exercise-stats > .is-main { grid-column: 1 / -1; border-bottom: 1px solid var(--sb-border); }
+    .exercise-stats > .is-main + div { border-left: 0; }
+    .exercise-stats dt { font-size: 0.74rem; }
+    .exercise-stats dd { font-size: 1.05rem; }
+
+    .exercise-chart.dash-card { padding: 1rem; }
+    .exercise-chart .chart-canvas-wrap { height: 220px; }
+
+    /* Jede Zeile wird zum Block: links Datum und Sätze, rechts Gesamt und Veränderung. */
+    .exercise-days,
+    .exercise-days tbody { display: block; }
+    .exercise-days thead { display: none; }
+    .exercise-days tbody tr {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0.2rem 0.75rem;
+        padding: 0.85rem 1rem;
+    }
+    .exercise-days tbody tr:first-child { border-top: 0; }
+    .exercise-days td { padding: 0; }
+    .exercise-day-date { grid-area: 1 / 1; }
+    .exercise-days .exercise-day-total { grid-area: 1 / 2; width: auto; text-align: right; }
+    .exercise-day-sets { grid-area: 2 / 1; font-size: 0.82rem; }
+    .exercise-days .exercise-day-change { grid-area: 2 / 2; font-size: 0.82rem; text-align: right; }
+    .exercise-day-bar { display: none; }
+}

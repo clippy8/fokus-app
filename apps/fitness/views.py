@@ -36,6 +36,7 @@ from .models import (
 )
 from .services import (
     get_body_composition_history,
+    get_exercise_history,
     get_fitness_week_data,
     get_food_day_context,
     get_weight_history,
@@ -229,10 +230,10 @@ def exercise_deactivate(request, pk):
 @login_required
 def exercise_history(request, pk):
     exercise = get_object_or_404(
-        Exercise.objects.filter(Q(user=request.user) | Q(is_global=True)), pk=pk
+        Exercise.objects.filter(Q(user=request.user) | Q(is_global=True)).prefetch_related("categories"), pk=pk
     )
-    sets = WorkoutSet.objects.filter(exercise=exercise, user=request.user).select_related("day")
-    return render(request, "fitness/exercise_history.html", {"exercise": exercise, "sets": sets})
+    context = {"exercise": exercise, "history": get_exercise_history(request.user, exercise)}
+    return render(request, "fitness/exercise_history.html", context)
 
 
 @login_required

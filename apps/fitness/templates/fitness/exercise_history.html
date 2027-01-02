@@ -1,31 +1,98 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}{{ exercise.name }} — Verlauf — Fokus App{% endblock %}
 
 {% block content %}
-<h1>{{ exercise.name }} — Verlauf</h1>
-<p><a href="{% url 'fitness:exercise-list' %}">&larr; Zurück zu den Übungen</a></p>
+<div class="exercise-history">
+    <a href="{% url 'fitness:exercise-list' %}" class="exercise-back"><i class="bi bi-chevron-left"></i> Übungen</a>
+    <header class="exercise-hero">
+        <span class="exercise-hero-image">
+            {% if exercise.image %}<img src="{{ exercise.image.url }}" alt="">{% else %}<i class="bi bi-activity"></i>{% endif %}
+        </span>
+        <div>
+            <h1>{{ exercise.name }}</h1>
+            <div class="exercise-hero-meta">
+                {% for category in exercise.categories.all %}<span class="pill pill-neutral">{{ category.name }}</span>{% endfor %}
+                {% if exercise.equipment_number %}<span>Gerät {{ exercise.equipment_number }}</span>{% endif %}
+            </div>
+        </div>
+    </header>
 
-<table>
-    <thead>
-        <tr>
-            <th>Datum</th>
-            <th>Satz</th>
-            <th>Wiederholungen</th>
-            <th>Gewicht (kg)</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for set in sets %}
-        <tr>
-            <td><a href="{% url 'fitness:workout-day' date=set.day.date|date:'Y-m-d' %}">{{ set.day.date }}</a></td>
-            <td>{{ set.set_number }}</td>
-            <td>{{ set.reps }}</td>
-            <td>{{ set.weight_kg|default:"—" }}</td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="4">Noch keine Sätze für diese Übung erfasst.</td></tr>
-        {% endfor %}
-    </tbody>
-</table>
+    {% if history.days %}
+    {% with latest=history.days.0 best=history.best_day %}
+    <dl class="exercise-stats">
+        <div class="is-main">
+            <dt>Letztes Training</dt>
+            <dd>{{ latest.value|floatformat:"-2g" }} <small>{{ history.unit }}</small></dd>
+            <dd class="exercise-stat-note">{{ latest.date|date:"d.m.Y" }}</dd>
+        </div>
+        <div>
+            <dt>Bester Tag</dt>
+            <dd>{{ best.value|floatformat:"-2g" }} <small>{{ history.unit }}</small></dd>
+            <dd class="exercise-stat-note">{{ best.date|date:"d.m.Y" }}</dd>
+        </div>
+        <div>
+            {% if history.has_weight %}
+            <dt>Höchstes Gewicht</dt>
+            <dd>{{ history.max_weight_kg|floatformat:"-2g" }} <small>kg</small></dd>
+            {% else %}
+            <dt>Bester Satz</dt>
+            <dd>{{ history.max_reps }} <small>Wdh.</small></dd>
+            {% endif %}
+            <dd class="exercise-stat-note">{% if history.has_weight %}in einem Satz{% else %}ohne Zusatzgewicht{% endif %}</dd>
+        </div>
+        <div>
+            <dt>Seit Beginn</dt>
+            <dd>{% if history.total_change is None %}—{% else %}{% if history.total_change > 0 %}+{% endif %}{{ history.total_change|floatformat:"-2g" }} <small>{{ history.unit }}</small>{% endif %}</dd>
+            <dd class="exercise-stat-note">{{ history.days|length }} Training{{ history.days|length|pluralize:"s" }}</dd>
+        </div>
+    </dl>
+    {% endwith %}
+
+    <section class="dash-card exercise-chart" data-unit="{{ history.unit }}">
+        <h2>{% if history.has_weight %}Bewegtes Gewicht pro Training{% else %}Wiederholungen pro Training{% endif %}</h2>
+        <div class="chart-canvas-wrap is-lg"><canvas role="img" aria-label="Entwicklung pro Training, alle Werte stehen in der Liste darunter"></canvas></div>
+    </section>
+
+    <section class="list-card">
+        <table class="exercise-days">
+            <thead>
+                <tr><th>Datum</th><th>Sätze</th><th>Gesamt</th><th>Zum vorherigen</th></tr>
+            </thead>
+            <tbody>
+                {% for day in history.days %}
+                <tr>
+                    <td class="exercise-day-date"><a href="{% url 'fitness:workout-day' date=day.date|date:'Y-m-d' %}">{{ day.date|date:"D, d.m.Y" }}</a></td>
+                    <td class="exercise-day-sets">
+                        {% for group in day.groups %}
+                        <div>{{ group.count }} {{ group.count|pluralize:"Satz,Sätze" }} × {{ group.reps }} Wdh.{% if group.weight_kg %} × {{ group.weight_kg|floatformat:"-2g" }} kg{% endif %}</div>
+                        {% endfor %}
+                    </td>
+                    <td class="exercise-day-total">
+                        <strong>{{ day.value|floatformat:"-2g" }} {{ history.unit }}</strong>
+                        {% if day.is_best %}<i class="bi bi-trophy-fill" title="Bestwert" role="img" aria-label="Bestwert"></i>{% endif %}
+                        <span class="exercise-day-bar" aria-hidden="true"><span style="width: {{ day.percent_of_best }}%;"></span></span>
+                    </td>
+                    <td class="exercise-day-change{% if day.change > 0 %} is-up{% endif %}">
+                        {% if day.change is None %}Erstes Training
+                        {% elif day.change == 0 %}gleich
+                        {% elif day.change > 0 %}<i class="bi bi-arrow-up" aria-hidden="true"></i> +{{ day.change|floatformat:"-2g" }} {{ history.unit }}
+                        {% else %}<i class="bi bi-arrow-down" aria-hidden="true"></i> {{ day.change|floatformat:"-2g" }} {{ history.unit }}{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    {{ history.chart|json_script:"exercise-chart-data" }}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="{% static 'js/exercise_chart.js' %}"></script>
+    {% else %}
+    <div class="dash-card">
+        <p class="dash-empty">Noch keine Sätze für diese Übung erfasst. Nach dem ersten Training siehst du hier deine Entwicklung.</p>
+    </div>
+    {% endif %}
+</div>
 {% endblock %}

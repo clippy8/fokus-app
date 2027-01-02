@@ -1,13 +1,18 @@
+import tempfile
 from datetime import date, timedelta
+from io import StringIO
+from pathlib import Path
 
 from django.contrib.auth.models import User
+from django.core.management import CommandError, call_command
 from django.db import IntegrityError, transaction
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
+from apps.dailydash.models import Day
 from apps.dailydash.services import get_or_create_day
 from apps.dailydash.streaks import compute_sport_streak
 from apps.dokumente.models import Dokument
@@ -37,6 +42,74 @@ class ExerciseTests(TestCase):
         exercise.refresh_from_db()
         self.assertFalse(exercise.active)
         self.assertTrue(WorkoutSet.objects.filter(exercise=exercise).exists())
+
+
+class ExerciseHistoryTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="hist", password="pw")
+        self.client.force_login(self.user)
+        self.exercise = Exercise.objects.create(user=self.user, name="Beinpresse", is_global=True)
+        self.url = reverse("fitness:exercise-history", kwargs={"pk": self.exercise.pk})
+        self.today = timezone.localdate()
+
+    def add_sets(self, date, sets, user=None):
+        user = user or self.user
+        day = get_or_create_day(user, date)
+        for number, (reps, weight) in enumerate(sets, start=1):
+            WorkoutSet.objects.create(
+                user=user, exercise=self.exercise, day=day, set_number=number, reps=reps, weight_kg=weight
+            )
+
+    def test_volume_per_day_with_change(self):
+        self.add_sets(self.today - timedelta(days=3), [(12, 40), (10, 40), (10, None)])
+        self.add_sets(self.today, [(12, 50)] * 3)
+        other = User.objects.create_user(username="other", password="pw")
+        self.add_sets(self.today, [(99, 99)], user=other)
+
+        response = self.client.get(self.url)
+        newest, oldest = response.context["history"]["days"]
+        self.assertEqual(newest["volume_kg"], 1800)
+        self.assertEqual(newest["change"], 920)
+        self.assertEqual([g["count"] for g in newest["groups"]], [3])
+        self.assertEqual(oldest["volume_kg"], 880)
+        self.assertEqual(len(oldest["groups"]), 3)
+        self.assertIsNone(oldest["change"])
+        self.assertTrue(newest["is_best"])
+        self.assertEqual(oldest["percent_of_best"], 49)
+        self.assertEqual(response.context["history"]["max_weight_kg"], 50)
+        self.assertContains(response, "1.800 kg")
+        self.assertContains(response, "+920 kg")
+
+    def test_without_weight_compares_reps(self):
+        self.add_sets(self.today, [(15, None), (12, None)])
+        response = self.client.get(self.url)
+        self.assertEqual(response.context["history"]["chart"][0]["value"], 27)
+        self.assertContains(response, "27 Wdh.")
+
+    def test_empty_history(self):
+        self.assertContains(self.client.get(self.url), "Noch keine Sätze")
+
+
+@override_settings(DEBUG=True)
+class FitnessTestdatenCommandTests(TestCase):
+    def test_delete_removes_only_created_rows(self):
+        user = User.objects.create_user(username="demo", password="pw")
+        exercise = Exercise.objects.create(user=user, name="Latzug")
+        exercise.categories.add(ExerciseCategory.objects.get(code=ExerciseCategory.RUECKEN))
+        # A real workout on a day that the test data would otherwise use, too.
+        real_days = [get_or_create_day(user, timezone.localdate() - timedelta(days=n)) for n in range(1, 8)]
+        real = [
+            WorkoutSet.objects.create(user=user, exercise=exercise, day=day, set_number=1, reps=7)
+            for day in real_days
+        ]
+        with tempfile.TemporaryDirectory() as folder, override_settings(BASE_DIR=Path(folder)):
+            call_command("fitness_testdaten", "demo", stdout=StringIO())
+            self.assertGreater(WorkoutSet.objects.count(), len(real))
+            with self.assertRaises(CommandError):
+                call_command("fitness_testdaten", "demo", stdout=StringIO())
+            call_command("fitness_testdaten", "demo", "--loeschen", stdout=StringIO())
+        self.assertCountEqual(WorkoutSet.objects.values_list("pk", flat=True), [s.pk for s in real])
+        self.assertCountEqual(Day.objects.values_list("pk", flat=True), [d.pk for d in real_days])
 
 
 class WorkoutSetTests(TestCase):

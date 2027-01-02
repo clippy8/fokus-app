@@ -1,5 +1,6 @@
 from collections import defaultdict
 from datetime import timedelta
+from itertools import groupby
 
 from django.db.models import Sum
 
@@ -122,4 +123,54 @@ def get_body_composition_history(user):
         "body_fat_percent": body_fat_percent,
         "skeletal_muscle_mass_kg": skeletal_muscle_mass_kg,
         "water_ratio_percent": water_ratio_percent,
+    }
+
+
+def get_exercise_history(user, exercise):
+    """Ein Eintrag pro Trainingstag (neueste zuerst) mit Satzgruppen und bewegtem Gesamtgewicht.
+
+    Volumen = Summe aus Wiederholungen x Gewicht. Sätze ohne Gewicht zählen nur bei den
+    Wiederholungen mit. Hat die Übung nie ein Gewicht, werden Wiederholungen verglichen.
+    """
+    sets = (
+        WorkoutSet.objects.filter(user=user, exercise=exercise)
+        .select_related("day")
+        .order_by("day__date", "set_number")
+    )
+    days = []
+    for date, day_sets in groupby(sets, key=lambda s: s.day.date):
+        day_sets = list(day_sets)
+        days.append(
+            {
+                "date": date,
+                "groups": [
+                    {"count": len(list(items)), "reps": reps, "weight_kg": weight}
+                    for (reps, weight), items in groupby(day_sets, key=lambda s: (s.reps, s.weight_kg))
+                ],
+                "total_reps": sum(s.reps for s in day_sets),
+                "volume_kg": sum(s.reps * (s.weight_kg or 0) for s in day_sets),
+                "max_weight_kg": max((s.weight_kg or 0 for s in day_sets)),
+            }
+        )
+
+    has_weight = any(d["volume_kg"] for d in days)
+    metric = "volume_kg" if has_weight else "total_reps"
+    best = max((d[metric] for d in days), default=0)
+    previous = None
+    for d in days:
+        d["value"] = d[metric]
+        d["change"] = None if previous is None else d["value"] - previous
+        d["is_best"] = d["value"] == best
+        d["percent_of_best"] = round(d["value"] / best * 100) if best else 0
+        previous = d["value"]
+
+    return {
+        "days": days[::-1],
+        "has_weight": has_weight,
+        "unit": "kg" if has_weight else "Wdh.",
+        "best_day": next((d for d in days if d["is_best"]), None),
+        "max_weight_kg": max((d["max_weight_kg"] for d in days), default=0),
+        "max_reps": max((g["reps"] for d in days for g in d["groups"]), default=0),
+        "total_change": days[-1]["value"] - days[0]["value"] if len(days) > 1 else None,
+        "chart": [{"day": d["date"].isoformat(), "value": float(d["value"])} for d in days],
     }
